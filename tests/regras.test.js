@@ -15,6 +15,7 @@ import {
   iniciaisDoNome,
   cartoesRestantes, restantesDoCenario, chanceAteData,
   percentil, situacaoDaIdade, envelhecimento, cartoesEmRisco,
+  resumoDoBoard,
 } from '../js/regras.js';
 
 // Dados fictícios: nada de nome, e-mail ou dado real nos testes.
@@ -1308,5 +1309,48 @@ describe('envelhecimento e cartoesEmRisco', () => {
     expect(r.limite).toBeNull();
     expect(r.cartoes.every((c) => c.situacao === null)).toBe(true);
     expect(cartoesEmRisco(r.cartoes)).toEqual([]);
+  });
+});
+
+// ---------- Meus boards: resumo de cada board ----------
+describe('resumoDoBoard', () => {
+  // Board fictício com as 5 colunas padrão. "Fazendo" é o início do fluxo; "Pronto", o fim.
+  const colunas = [
+    { id: 'c-backlog', posicao: 0, papel: null },
+    { id: 'c-sprint', posicao: 1, papel: null },
+    { id: 'c-fazendo', posicao: 2, papel: 'inicio' },
+    { id: 'c-revisao', posicao: 3, papel: null },
+    { id: 'c-pronto', posicao: 4, papel: 'fim' },
+  ];
+  const cartao = (coluna_id) => ({ coluna_id });
+  const cartoes = [
+    cartao('c-backlog'), cartao('c-backlog'), // ainda não começaram
+    cartao('c-fazendo'), cartao('c-revisao'), // em andamento: do início até antes do fim
+    cartao('c-pronto'), cartao('c-pronto'), // concluídos
+  ];
+  const membros = [{ usuario_id: 'u1' }, { usuario_id: 'u2' }, { usuario_id: 'u3' }];
+
+  // Conta à mão: 6 cartões; em andamento = Fazendo (1) + Revisão (1) = 2; concluídos = Pronto (2).
+  it('conta cartões, em andamento (do início até antes do fim), concluídos e membros', () => {
+    expect(resumoDoBoard({ colunas, cartoes, membros }))
+      .toEqual({ cartoes: 6, emAndamento: 2, concluidos: 2, membros: 3 });
+  });
+
+  it('vale o papel e a posição, não o nome nem a ordem da lista de colunas', () => {
+    const embaralhadas = [colunas[4], colunas[0], colunas[3], colunas[1], colunas[2]]
+      .map((c) => ({ ...c, nome: `Outro nome ${c.id}` }));
+    expect(resumoDoBoard({ colunas: embaralhadas, cartoes, membros }))
+      .toEqual({ cartoes: 6, emAndamento: 2, concluidos: 2, membros: 3 });
+  });
+
+  it('coluna criada depois do fim (ex.: "Entregue ao cliente") não conta como em andamento', () => {
+    const comColunaDepois = [...colunas, { id: 'c-depois', posicao: 5, papel: null }];
+    expect(resumoDoBoard({ colunas: comColunaDepois, cartoes: [...cartoes, cartao('c-depois')], membros }))
+      .toEqual({ cartoes: 7, emAndamento: 2, concluidos: 2, membros: 3 });
+  });
+
+  it('board novo: tudo zero, menos os membros', () => {
+    expect(resumoDoBoard({ colunas, cartoes: [], membros: [{ usuario_id: 'u1' }] }))
+      .toEqual({ cartoes: 0, emAndamento: 0, concluidos: 0, membros: 1 });
   });
 });

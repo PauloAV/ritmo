@@ -26,6 +26,7 @@ import {
   iniciaisDoNome,
   cartoesRestantes, restantesDoCenario, chanceAteData,
   envelhecimento, cartoesEmRisco,
+  resumoDoBoard,
 } from './regras.js';
 
 // Campos do board que as telas usam (o código de convite aparece no board, história 2).
@@ -307,16 +308,57 @@ async function abrirMeusBoards() {
     return;
   }
 
+  // Resumo de cada board (cartões, membros, em andamento e concluídos): três buscas só de leitura,
+  // juntas, para todos os boards de uma vez. O RLS devolve só o que é dos boards da pessoa.
+  const ids = boards.map((b) => b.id);
+  const [colunas, cartoes, membros] = ids.length === 0 ? [{ data: [] }, { data: [] }, { data: [] }]
+    : await Promise.all([
+      supabase.from('colunas').select('id, board_id, posicao, papel').in('board_id', ids),
+      supabase.from('cartoes').select('board_id, coluna_id').in('board_id', ids),
+      supabase.from('membros').select('board_id, usuario_id').in('board_id', ids),
+    ]);
+  // Sem o resumo, a lista continua funcionando: cada board aparece só com o nome.
+  const semResumo = Boolean(colunas.error || cartoes.error || membros.error);
+
   const lista = $('#lista-boards');
   lista.replaceChildren();
   if (boards.length === 0) {
     const vazio = document.createElement('li');
-    vazio.textContent = 'Você ainda não tem board. Crie o primeiro abaixo.';
+    vazio.className = 'boards-vazio';
+    const titulo = document.createElement('strong');
+    titulo.textContent = 'Você ainda não tem board.';
+    const texto = document.createElement('span');
+    texto.textContent = 'Crie o primeiro aqui embaixo ou entre no board de um colega com o código de convite.';
+    vazio.append(titulo, texto);
     lista.append(vazio);
   }
   for (const board of boards) {
+    const doBoard = (resposta) => resposta.data.filter((linha) => linha.board_id === board.id);
     const item = document.createElement('li');
-    item.append(criarBotao(board.nome, `Abrir o board ${board.nome}`, () => acao(() => abrirBoard(board))));
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'azulejo-board';
+    const nome = document.createElement('span');
+    nome.className = 'nome-board';
+    nome.textContent = board.nome; // texto do usuário: só por textContent
+    botao.append(nome);
+    if (!semResumo) {
+      const r = resumoDoBoard({ colunas: doBoard(colunas), cartoes: doBoard(cartoes), membros: doBoard(membros) });
+      const linha = (classe, texto) => {
+        const span = document.createElement('span');
+        span.className = classe;
+        span.textContent = texto;
+        return span;
+      };
+      botao.append(
+        linha('resumo-board', `${r.cartoes} ${r.cartoes === 1 ? 'cartão' : 'cartões'} · `
+          + `${r.membros} ${r.membros === 1 ? 'membro' : 'membros'}`),
+        linha('contagem andamento', `${r.emAndamento} em andamento`),
+        linha('contagem concluidos', `${r.concluidos} ${r.concluidos === 1 ? 'concluído' : 'concluídos'}`),
+      );
+    }
+    botao.addEventListener('click', () => acao(() => abrirBoard(board)));
+    item.append(botao);
     lista.append(item);
   }
 }
@@ -1331,6 +1373,7 @@ async function criarSprint() {
     return;
   }
   $('#form-sprint').reset(); // limpa o nome, as datas e as caixinhas
+  $('#detalhes-nova-sprint').open = false; // a Sprint foi criada: o gráfico toma o lugar do formulário
   await carregarSprints(idNova); // já mostra o burndown da Sprint nova
 }
 
@@ -1344,11 +1387,16 @@ function desenharBurndown() {
   const resumo = $('#resumo-burndown');
   const aviso = $('#aviso-sem-pontos');
   const sprint = sprintsDoBoard.find((s) => s.id === $('#sprint-escolhida').value);
+  // Sem Sprint não há tabela; com Sprint, ela volta (fechada, como antes).
+  $('#detalhes-tabela-burndown').hidden = !sprint;
   if (!sprint) {
-    resumo.textContent = 'Nenhuma Sprint criada ainda. Crie uma em "+ Nova Sprint", logo abaixo.';
+    resumo.textContent = 'Nenhuma Sprint criada ainda. Para ver o burndown, dê um nome, '
+      + 'escolha as datas e marque os cartões da Sprint aqui embaixo.';
     aviso.textContent = '';
     $('#grafico-burndown').replaceChildren();
     $('#tabela-burndown').replaceChildren();
+    // Primeiro passo: o formulário já aparece aberto, em vez de um painel vazio.
+    $('#detalhes-nova-sprint').open = true;
     return;
   }
 
