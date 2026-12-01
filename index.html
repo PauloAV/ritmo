@@ -102,6 +102,13 @@
 
       <!-- Aba 1: o quadro -->
       <div id="secao-board" role="tabpanel" aria-labelledby="aba-board">
+        <!-- História 10: cartões parados há mais tempo que o normal do time (contas em envelhecimento
+             e cartoesEmRisco, regras.js). Clicar num cartão da lista abre o painel dele. -->
+        <section class="faixa-risco" aria-labelledby="titulo-risco">
+          <h3 id="titulo-risco">Cartões em risco</h3>
+          <p id="resumo-risco" class="resumo-apagado"></p>
+          <ul id="lista-risco" class="lista-risco"></ul>
+        </section>
         <!-- No celular, um atalho para cada coluna (o quadro rola para o lado). -->
         <nav id="chips-colunas" class="chips" aria-label="Ir para a coluna"></nav>
         <div id="quadro" class="quadro"></div>

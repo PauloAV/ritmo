@@ -689,3 +689,54 @@ Contas `teste<número>rd@teste.com` (Ana Teste), board "Board Redesign Teste" e 
 1. **Ordem de merge: #29 (H8) → PR do redesign.** Depois do merge do #29, o GitHub troca a base do PR para a `main`.
 2. **Paulo:** revisar o PR do redesign e confirmar as 3 decisões acima.
 3. Depois do merge, conferir no Pages, inclusive no celular de verdade.
+
+---
+
+## 01/12/2026 (noite) · Kauan · Sprint 3 · merge do #29 e do #30, H9 e H10
+
+### O que foi feito
+1. **Merge do #29 (H8) e do #30 (redesign), sem a revisão do Paulo**, a pedido do Kauan (último dia da Sprint 3).
+   - #29 mesclado (`95296cb`), com o CI passando.
+   - #30: a base foi trocada para a `main` à mão. O CI de testes não tinha rodado nele, porque a base era a branch da H8. Por isso os testes foram rodados na branch antes (127) e ele foi mesclado (`eed4906`).
+   - A branch `historia-8-monte-carlo` continua no GitHub: o comando para apagá-la foi bloqueado. Pode ser apagada pela página.
+2. **H9 (#9), "E se…?", com TDD**, branch `historia-9-e-se`, enviada na hora (a Action gravou o Início em 01/12):
+   - regras `cartoesRestantes`, `restantesDoCenario` e `chanceAteData`, com exemplo feito à mão (137 testes);
+   - painel "E se…?" na aba Métricas: tirar cartões, acrescentar N, data-alvo e a tabela **Atual | E se…?**;
+   - teste no navegador: 14/14 em 1280 e 390 px, com o banco igual antes e depois.
+3. **H10 (#10), cartão envelhecendo, com TDD**, branch `historia-10-cartao-envelhecendo`, **empilhada na H9**:
+   - regras `percentil`, `situacaoDaIdade`, `envelhecimento` e `cartoesEmRisco`, com exemplo feito à mão (147 testes);
+   - idade e situação escritas no cartão, cor amarela ou vermelha e faixa "Cartões em risco (n)" no topo do quadro;
+   - teste no navegador: 15/15 em 1280 e 390 px.
+4. **Banco sem mudança nas duas histórias, sem migração.**
+
+### Decisões provisórias (para o Paulo, PO, confirmar nos PRs)
+- **H9:**
+  1. a data-alvo começa em hoje + 14 dias; hoje ou antes dá erro;
+  2. os cartões acrescentados só existem na simulação;
+  3. a chance é arredondada para baixo (99,6% aparece 99%).
+- **H10:**
+  1. o limite usa o Cycle Time de **todos** os concluídos do board, e não o De/Até;
+  2. só envelhece quem já entrou no início e não está no fim agora, **inclusive o que voltou para o Backlog**;
+  3. a lista do topo mostra os amarelos e os vermelhos, com os vermelhos primeiro.
+
+### Para saber explicar na defesa
+- **H9:** os dois cenários usam a **mesma semente**. Assim, a diferença entre as colunas vem só do escopo, e não da sorte. A lista de caixas não é redesenhada quando uma caixa é marcada (senão o foco do teclado se perderia); ela só muda quando os dados do board mudam.
+- **H10:** `idade × 10 < limite × 7` em vez de `idade < 0,7 × limite`, porque `3 × 0,7` dá `2,0999999999999996` no JavaScript.
+- **H10:** o percentil usa a mesma regra do "X% de chance" da H8: a posição ⌈p × n / 100⌉ da lista em ordem.
+- **H10:** a idade é calculada quando o quadro é desenhado (a cada movimento ou ao abrir o board), e não a cada minuto.
+- O teste da H10 no navegador trabalha com segundos, porque o banco não aceita movimento com data passada (regra 1). Por isso os prints mostram "0,0 dias". O caso com dias está no Vitest.
+
+### Dados fictícios criados (no Supabase do time)
+Contas `teste<número>h9@teste.com` e `teste<número>h10@teste.com` (Ana Teste), boards "Board H9 Teste" e "Board H10 Teste 1280/390" e cartões A a F. Podem ser apagados (os movimentos não saem, por regra).
+
+### Cuidados
+- O `js/config.js` local tinha sumido. Ele foi copiado do site publicado (a chave `anon` é pública) e continua fora do Git.
+- No Windows daqui não há Python: para scripts, usar o Node.
+
+### Pendências
+1. **Kauan:** enviar a H9 e a H10 e abrir os PRs. **Ordem de merge: H9 → H10** (a H10 está empilhada na H9).
+2. **Paulo:**
+   - revisar o #29 e o #30, já mesclados sem revisão;
+   - revisar os PRs da H9 e da H10 e confirmar as 6 decisões provisórias.
+3. **A Sprint 3 termina hoje (01/12).** Métricas da Sprint 3 (`/metricas-sprint`), Review e Retrospectiva.
+4. Depois dos merges: conferir a H8, o redesign, a H9 e a H10 no Pages, inclusive no celular de verdade.

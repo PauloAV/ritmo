@@ -823,3 +823,75 @@ export function chanceAteData({ duracoes, hoje, dataAlvo, tetoDeDias = TETO_DE_D
   const terminam = duracoes.filter((dias) => dias <= tetoDeDias && dias <= diasAteAlvo).length;
   return { erro: null, chance: (terminam * 100) / duracoes.length };
 }
+
+// ---------- História 10: cartão envelhecendo ----------
+// Definições:
+// - Idade do cartão = dias desde a PRIMEIRA entrada na coluna de papel 'inicio' até agora (a mesma
+//   data em que começa o Cycle Time da H5). Só envelhece o cartão que já entrou no início e não está
+//   na coluna de papel 'fim' agora. Se ele voltou para trás, continua contando da primeira entrada.
+// - Limite "normal" = percentil 85 do Cycle Time de todos os cartões concluídos do board: o tempo em
+//   que 85% dos cartões do time costumam ficar prontos. Sem nenhum concluído, não há limite.
+// - Percentil p = o valor na posição ⌈p × n / 100⌉ da lista em ordem crescente (a mesma regra do
+//   "X% de chance" da H8: o menor valor em que pelo menos p% da lista já ficou para trás).
+// - Situação: abaixo de 70% do limite, normal; de 70% até o limite, atenção (amarelo); acima do
+//   limite, risco (vermelho). As colunas são achadas pelo papel, nunca pelo nome.
+
+/**
+ * Percentil de uma lista de números (regra no início desta seção).
+ * @param {number[]} valores
+ * @param {number} p de 1 a 100
+ * @returns {number|null} null se a lista está vazia
+ */
+export function percentil(valores, p) {
+  if (valores.length === 0) return null;
+  const emOrdemCrescente = [...valores].sort((x, y) => x - y); // cópia: a lista recebida não muda
+  // p × n primeiro, só com inteiros, pelo mesmo motivo da preverEntrega: com p = 85 não acontece, mas
+  // (7 / 100) × 100 dá 7,000000000000001 no JavaScript, e o ceil pularia uma posição.
+  return emOrdemCrescente[Math.ceil((p * valores.length) / 100) - 1];
+}
+
+/**
+ * Situação de um cartão pela idade (história 10).
+ * @param {number} idade em dias
+ * @param {number|null} limite em dias (null = ainda não há limite)
+ * @returns {'normal'|'atencao'|'risco'|null}
+ */
+export function situacaoDaIdade(idade, limite) {
+  if (limite === null) return null;
+  // idade × 10 < limite × 7 é o mesmo que idade < 70% do limite, mas sem o 0,7, que o JavaScript
+  // guarda com erro (3 × 0,7 dá 2,0999999999999996, e um cartão com 2,1 dias ficaria de fora).
+  if (idade * 10 < limite * 7) return 'normal';
+  if (idade <= limite) return 'atencao';
+  return 'risco';
+}
+
+/**
+ * Idade e situação dos cartões em andamento, e o limite do board (história 10).
+ * @param {{cartoes: {id: string, titulo: string}[], movimentos: object[], colunas: object[], agora: string}} dados
+ *   agora = instante em UTC (a tela passa o relógio; os testes, uma data fixa)
+ * @returns {{limite: number|null, cartoes: {id: string, titulo: string, idade: number,
+ *            situacao: 'normal'|'atencao'|'risco'|null}[]}} cartoes = só os que envelhecem, na ordem recebida
+ */
+export function envelhecimento({ cartoes, movimentos, colunas, agora }) {
+  const fluxo = cartoes.map((cartao) => ({
+    cartao,
+    ...datasDoFluxo(movimentos.filter((mov) => mov.cartao_id === cartao.id), colunas),
+  }));
+  const cycleTimes = fluxo.filter((f) => f.fimEm && f.inicioEm).map((f) => diasEntre(f.inicioEm, f.fimEm));
+  const limite = percentil(cycleTimes, 85);
+  return {
+    limite,
+    cartoes: fluxo.filter((f) => f.inicioEm && !f.fimEm).map((f) => {
+      const idade = diasEntre(f.inicioEm, agora);
+      return { id: f.cartao.id, titulo: f.cartao.titulo, idade, situacao: situacaoDaIdade(idade, limite) };
+    }),
+  };
+}
+
+/** Cartões em risco para o topo do board: vermelhos primeiro, depois amarelos; o mais velho antes. */
+export function cartoesEmRisco(cartoesQueEnvelhecem) {
+  const peso = { risco: 2, atencao: 1 };
+  return cartoesQueEnvelhecem
+    .filter((c) => c.situacao === 'risco' || c.situacao === 'atencao')
+    .sort((x, y) => peso[y.situacao] - peso[x.situacao] || y.idade - x.idade);
+}
