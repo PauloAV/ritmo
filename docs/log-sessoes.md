@@ -609,7 +609,7 @@ Contas `teste<número>h7@teste.com` (Ana Teste) e boards "Board H7 Teste" e "Boa
    - Passaram: board vazio, aviso de 1 dia de histórico, datas certas depois de concluir 2 cartões, semente inválida, período inválido e no futuro, Desfazer tirando um cartão de Concluído, troca de board e nenhuma gravação ao trocar a semente.
 3. **DoD** (`/revisar-dod`): tudo ✅. O único ⚠️ era o mulberry32, difícil de explicar, e foi trocado pelo gerador congruencial linear.
 
-### Decisões provisórias (para o Paulo, PO, confirmar no PR)
+### Decisões (provisórias; o Paulo, PO, aceitou as 6 na revisão do PR #29)
 1. O histórico é o período De/Até das métricas, a partir do dia do 1º movimento do board e até hoje.
 2. Dias corridos: sábado, domingo e dia sem concluído entram valendo 0.
 3. Restantes = cartões que não estão na coluna de papel `'fim'` agora.
@@ -627,7 +627,29 @@ Contas `teste<número>h7@teste.com` (Ana Teste) e boards "Board H7 Teste" e "Boa
 Conta `teste<número>h8@teste.com` (Ana Teste) e boards "Board H8 Teste" e "Board H8 Outro Teste", com os cartões A a E. Podem ser apagados (os movimentos não saem, por regra).
 
 ### Pendências
-1. **Paulo:** revisar o PR da H8 e confirmar as 6 decisões provisórias.
+1. ✅ O Paulo revisou o PR #29 e aceitou as 6 decisões (ver a seção de 01/12, abaixo).
 2. **Depois do merge:** conferir a previsão no Pages.
 3. **H9 ("E se…?")** pode reaproveitar a `preverEntrega` mudando só o `restantes` e calculando a chance até uma data escolhida, sem gravar nada.
-4. **Ordem de merge:** este PR acrescenta a seção "## Sprint 3" no `docs/registro-ia.md`. Se o #26 ou o #27 entrar antes, juntar as linhas no fim do arquivo, cada uma na sua Sprint.
+4. ✅ Ordem de merge: o #25, o #26 e o #27 entraram antes; as linhas ficaram cada uma na sua Sprint.
+
+---
+
+## 01/12/2026 · Kauan · Sprint 3 · merge do PR #27 e revisão do Paulo no PR #29 (H8)
+
+### O que foi feito
+1. **PR #27 (caixas de diálogo):** atualizado com a `main` (`6814951`). O conflito ficou só no fim do `docs/registro-ia.md`, e as três linhas ficaram na ordem #25, #26 e #27. Com 110 testes e o CI passando, foi **mesclado** (`625c38b`), e o deploy no Pages passou.
+2. **PR #29 (H8):** a revisão do Paulo não achou erro que impeça o merge e aceitou as 6 decisões provisórias.
+   - Atualizado com a `main`: conflito no fim deste log e do registro. Os dois lados foram mantidos: o de 24 e 25/11 na Sprint 2 e a H8 na Sprint 3.
+   - **Sugestão 1 do Paulo, com TDD: teto de dias na simulação.** Com histórico ralo, o `while` rodava até zerar os restantes, e a página travava por segundos (1,3 s e 5,5 s nas medições dele).
+     - `TETO_DE_DIAS = 3650` (10 anos), que também pode ser passado por parâmetro. O cenário que não termina no teto para ali e conta como `teto + 1`.
+     - A chance que cai num desses cenários volta com `dias: null` e `dia: null`. A tela mostra "mais de 10 anos" e o aviso "O ritmo atual é baixo demais para prever com segurança."
+     - 2 testes novos (123 no total): um exemplo feito à mão com teto 4 (`[3, 4, 5, 5]` → 50% em 30/11; 85% e 95% sem data) e um que confere o teto padrão (36.500 sorteios com o ritmo zerado).
+     - Medido de novo: o pior caso agora é de cerca de 0,5 s, com limite. Antes, não tinha limite.
+
+### Para saber explicar na defesa
+- O teto é **por cenário**: cada um dos 10.000 cenários sorteia no máximo 3.650 dias. Por isso, o pior caso é de 36,5 milhões de sorteios, e não infinito.
+- O histórico inclui o dia de hoje, que ainda não terminou. De manhã, hoje conta 0, e a previsão fica um pouco pessimista (sugestão 2 do Paulo; faz parte da decisão 1).
+
+### Pendências
+1. **Paulo:** conferir o teto no PR #29, aprovar e mesclar.
+2. **Depois do merge:** conferir a previsão no Pages. Um board novo não chega ao teto (só tem 1 dia de histórico); o caso do teto está nos testes do Vitest.

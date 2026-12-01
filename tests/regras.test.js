@@ -11,7 +11,7 @@ import {
   validarPeriodo,
   validarSprint, diasDaSprint, burndown,
   cfd, cfdParaCsv,
-  criarSorteio, throughputDiario, contarRestantes, preverEntrega,
+  criarSorteio, throughputDiario, contarRestantes, preverEntrega, TETO_DE_DIAS,
 } from '../js/regras.js';
 
 // Dados fictícios: nada de nome, e-mail ou dado real nos testes.
@@ -1077,6 +1077,40 @@ describe('preverEntrega', () => {
     const segunda = preverEntrega({ ...base, sortear: criarSorteio(2026) });
     expect(segunda).toEqual(primeira);
     expect(preverEntrega({ ...base, sortear: criarSorteio(1) }).duracoes).not.toEqual(primeira.duracoes);
+  });
+
+  // Conta à mão com teto de 4 dias. Histórico [0, 0, 1]: 0,1 → dia 0 (vale 0) · 0,9 → dia 2 (vale 1).
+  // Restam 3 cartões; 4 cenários. Quem não termina em 4 dias para ali e fica com 5 (= teto + 1).
+  // Cenário 1: 0,9 0,9 0,9     → 3 concluídos em 3 dias          → 3
+  // Cenário 2: 0,1 0,9 0,9 0,9 → 3 concluídos em 4 dias (no teto) → 4
+  // Cenário 3: 0,1 0,1 0,9 0,9 → só 2 em 4 dias, para             → 5
+  // Cenário 4: 0,1 0,1 0,1 0,1 → nenhum em 4 dias, para            → 5
+  // Em ordem: [3, 4, 5, 5]. 50% → 2ª → 4 dias (30/11) · 85% e 95% → 4ª → passou do teto: sem data.
+  it('para cada cenário no teto de dias; a chance que passa do teto fica sem data', () => {
+    let chamadas = 0;
+    const numeros = [0.9, 0.9, 0.9, 0.1, 0.9, 0.9, 0.9, 0.1, 0.1, 0.9, 0.9, 0.1, 0.1, 0.1, 0.1];
+    const sortear = () => numeros[chamadas++];
+    const r = preverEntrega({
+      throughputDiario: [0, 0, 1], restantes: 3, hoje: '2026-11-26', sortear, simulacoes: 4, tetoDeDias: 4,
+    });
+    expect(chamadas).toBe(15); // os cenários 3 e 4 pararam no 4º dia
+    expect(r.erro).toBeNull();
+    expect(r.duracoes).toEqual([3, 4, 5, 5]);
+    expect(r.previsoes).toEqual([
+      { chance: 50, dias: 4, dia: '2026-11-30' },
+      { chance: 85, dias: null, dia: null },
+      { chance: 95, dias: null, dia: null },
+    ]);
+  });
+
+  it('o teto padrão é de 3.650 dias (10 anos), e um ritmo baixo demais não trava a simulação', () => {
+    // Sorteio sempre 0 → sempre o dia 0, que vale 0: nenhum cenário termina; cada um sorteia 3.650 vezes.
+    let chamadas = 0;
+    const sortear = () => { chamadas += 1; return 0; };
+    const r = preverEntrega({ throughputDiario: [0, 0, 1], restantes: 100, hoje: '2026-11-26', sortear, simulacoes: 10 });
+    expect(TETO_DE_DIAS).toBe(3650);
+    expect(chamadas).toBe(36500);
+    expect(r.previsoes.map((p) => p.dias)).toEqual([null, null, null]);
   });
 
   it('sem nada concluído no histórico ou sem cartões restantes: explica e não simula', () => {

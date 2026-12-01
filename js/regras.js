@@ -704,18 +704,24 @@ function fimDoCartao(cartao, movimentos, colunas) {
 
 export const SIMULACOES_PADRAO = 10000;
 export const DIAS_PARA_CONFIAR = 10;
+// Teto de cada cenário: com ritmo muito baixo, o cenário levaria milhares de dias e a página
+// ficaria travada. Quem não termina em 10 anos para ali e conta como "passou do teto".
+export const TETO_DE_DIAS = 3650;
 const CHANCES = [50, 85, 95];
 
 /**
  * Previsão de entrega pelo método de Monte Carlo (história 8). Definição no início desta seção.
  * @param {{throughputDiario: number[], restantes: number, hoje: string, sortear: () => number,
- *          simulacoes?: number}} dados throughputDiario = concluídos em cada dia do histórico;
- *   hoje "AAAA-MM-DD"; sortear = função de 0 a 1 (criarSorteio(semente) na tela e nos testes)
+ *          simulacoes?: number, tetoDeDias?: number}} dados throughputDiario = concluídos em cada dia
+ *   do histórico; hoje "AAAA-MM-DD"; sortear = função de 0 a 1 (criarSorteio(semente) na tela e nos testes)
  * @returns {{erro: string|null, confiavel: boolean, aviso: string|null, duracoes: number[],
- *            previsoes: {chance: number, dias: number, dia: string}[]}}
- *   duracoes = dias de cada cenário, em ordem crescente; dia = hoje + dias
+ *            previsoes: {chance: number, dias: number|null, dia: string|null}[]}}
+ *   duracoes = dias de cada cenário, em ordem crescente (tetoDeDias + 1 = não terminou no teto);
+ *   dia = hoje + dias; dias e dia null = essa chance passou do teto
  */
-export function preverEntrega({ throughputDiario, restantes, hoje, sortear, simulacoes = SIMULACOES_PADRAO }) {
+export function preverEntrega({
+  throughputDiario, restantes, hoje, sortear, simulacoes = SIMULACOES_PADRAO, tetoDeDias = TETO_DE_DIAS,
+}) {
   const confiavel = throughputDiario.length >= DIAS_PARA_CONFIAR;
   const resultado = {
     erro: null,
@@ -734,11 +740,11 @@ export function preverEntrega({ throughputDiario, restantes, hoje, sortear, simu
   for (let cenario = 0; cenario < simulacoes; cenario += 1) {
     let falta = restantes;
     let dias = 0;
-    while (falta > 0) {
+    while (falta > 0 && dias < tetoDeDias) {
       dias += 1;
       falta -= throughputDiario[Math.floor(sortear() * throughputDiario.length)]; // um dia qualquer do histórico
     }
-    resultado.duracoes.push(dias);
+    resultado.duracoes.push(falta > 0 ? tetoDeDias + 1 : dias); // ainda falta = passou do teto
   }
   resultado.duracoes.sort((x, y) => x - y);
 
@@ -747,6 +753,7 @@ export function preverEntrega({ throughputDiario, restantes, hoje, sortear, simu
     // chance × simulacoes primeiro, só com inteiros: com 7%, (7 / 100) × 100 dá 7,000000000000001 no
     // JavaScript, e o ceil iria a 8. Com 50, 85 e 95 não acontece, mas assim não depende da sorte.
     const dias = resultado.duracoes[Math.ceil((chance * simulacoes) / 100) - 1];
+    if (dias > tetoDeDias) return { chance, dias: null, dia: null };
     const dia = new Date(Date.parse(`${hoje}T00:00:00Z`) + dias * UM_DIA).toISOString().slice(0, 10);
     return { chance, dias, dia };
   });

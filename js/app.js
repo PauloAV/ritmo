@@ -18,7 +18,7 @@ import {
   metricasDoFluxo, formatarDias, formatarDataHora, periodoPadrao, validarPeriodo,
   validarSprint, burndown, diaEmSaoPaulo,
   cfd, cfdParaCsv,
-  criarSorteio, throughputDiario, contarRestantes, preverEntrega, SIMULACOES_PADRAO,
+  criarSorteio, throughputDiario, contarRestantes, preverEntrega, SIMULACOES_PADRAO, TETO_DE_DIAS,
 } from './regras.js';
 
 // Campos do board que as telas usam (o código de convite aparece no board, história 2).
@@ -1286,10 +1286,15 @@ function desenharPrevisao() {
   const concluidosNoHistorico = historico.reduce((soma, d) => soma + d.concluidos, 0);
   $('#resumo-previsao').textContent = `${restantes} cartão(ões) restante(s) · ${periodo}, `
     + `com ${concluidosNoHistorico} concluído(s) · ${SIMULACOES_PADRAO.toLocaleString('pt-BR')} cenários`;
-  $('#aviso-previsao').textContent = r.aviso ?? ''; // critério 3: menos de 10 dias de histórico
+  // dias null = essa chance passou do teto de dias (TETO_DE_DIAS, em regras.js).
+  const passouDoTeto = r.previsoes.some((p) => p.dias === null);
+  const avisos = [r.aviso, passouDoTeto ? 'O ritmo atual é baixo demais para prever com segurança.' : null];
+  $('#aviso-previsao').textContent = avisos.filter(Boolean).join(' '); // critério 3 e o teto
   $('#tabela-previsao').replaceChildren(
     linhaDeTabela('th', ['Chance de terminar', 'Até o dia', 'Dias a partir de hoje']),
-    ...r.previsoes.map((p) => linhaDeTabela('td', [`${p.chance}%`, diaCurto(p.dia), String(p.dias)])),
+    ...r.previsoes.map((p) => linhaDeTabela('td', p.dias === null
+      ? [`${p.chance}%`, 'mais de 10 anos', `mais de ${TETO_DE_DIAS.toLocaleString('pt-BR')}`]
+      : [`${p.chance}%`, diaCurto(p.dia), String(p.dias)])),
   );
 }
 
