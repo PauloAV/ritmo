@@ -759,3 +759,20 @@ export function preverEntrega({
   });
   return resultado;
 }
+
+// ---------- Redesign: avatar do responsável ----------
+
+/**
+ * Iniciais para o avatar do responsável no cartão: primeira letra do primeiro e do último nome.
+ * Ex.: "Ana Teste" → "AT"; "Caio" → "C"; vazio → "?". O nome completo continua na tela, para o
+ * leitor de tela e na dica do avatar: as iniciais são só um atalho visual.
+ * @param {string|undefined} nome
+ * @returns {string}
+ */
+export function iniciaisDoNome(nome) {
+  const partes = (nome ?? '').trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return '?';
+  const primeira = partes[0][0];
+  const ultima = partes.length > 1 ? partes.at(-1)[0] : '';
+  return (primeira + ultima).toLocaleUpperCase('pt-BR');
+}

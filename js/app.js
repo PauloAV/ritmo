@@ -6,6 +6,8 @@
 // História 6: Sprints (datas e cartões escolhidos) e o burndown de cada uma, em SVG feito à mão.
 // História 7: CFD do período das métricas (áreas empilhadas em SVG), com tabela e "Baixar CSV".
 // História 8: previsão de entrega por Monte Carlo (50%, 85% e 95%), com a semente do sorteio na tela.
+// Redesign: abas "Board" e "Métricas e previsão" e painéis (<dialog>) para o cartão, a coluna, o convite
+// e o cartão novo. Só a tela mudou: as regras (regras.js) e o banco são os mesmos.
 // Segurança: texto digitado pelo usuário entra na página só por textContent (nunca innerHTML),
 // para ninguém conseguir injetar HTML ou script pelo nome de um board ou coluna.
 import { supabase } from './supabase.js';
@@ -19,6 +21,7 @@ import {
   validarSprint, burndown, diaEmSaoPaulo,
   cfd, cfdParaCsv,
   criarSorteio, throughputDiario, contarRestantes, preverEntrega, SIMULACOES_PADRAO, TETO_DE_DIAS,
+  iniciaisDoNome,
 } from './regras.js';
 
 // Campos do board que as telas usam (o código de convite aparece no board, história 2).
@@ -39,13 +42,66 @@ function mostrarTela(id) {
   for (const tela of telas) {
     tela.hidden = tela.id !== id;
   }
+  document.body.dataset.tela = id; // o CSS usa para esconder o slogan dentro do board
   mostrarMensagem('');
   if (veioDeOutraTela) $(`#${id} h2`).focus();
 }
 
-/** Mensagem de erro ou aviso no topo da página. */
+/**
+ * Mensagem de erro ou aviso. Com um painel aberto, ela aparece dentro dele (.erro-painel): o resto
+ * da página fica atrás do painel e a pessoa não veria o aviso do topo. Sem painel, vai para o topo.
+ */
 function mostrarMensagem(texto) {
-  $('#status').textContent = texto;
+  for (const lugar of document.querySelectorAll('.erro-painel, #status')) lugar.textContent = '';
+  const painelAberto = [...document.querySelectorAll('.painel-lateral[open]')].at(-1);
+  const lugar = painelAberto?.querySelector('.erro-painel') ?? $('#status');
+  lugar.textContent = texto;
+}
+
+// ---------- Painéis (<dialog>) ----------
+// showModal(): o foco fica preso dentro do painel, a tecla Esc fecha e o resto da página fica inerte.
+
+/** Abre o painel. Se já estava aberto (ex.: redesenho depois de mover), só continua aberto. */
+function abrirPainel(id) {
+  const painel = $(`#${id}`);
+  if (!painel.open) painel.showModal();
+  mostrarMensagem('');
+}
+
+/** Fecha o painel (o foco volta para quem abriu: ver o listener "close" abaixo). */
+function fecharPainel(id) {
+  const painel = $(`#${id}`);
+  if (painel.open) painel.close();
+}
+
+// Botões "Fechar" e "Cancelar" (data-fechar) fecham o painel em que estão.
+for (const botao of document.querySelectorAll('[data-fechar]')) {
+  botao.addEventListener('click', () => botao.closest('dialog').close());
+}
+
+// Clicar no fundo escuro, fora do painel, também fecha. O clique no fundo chega com o alvo sendo o
+// próprio <dialog>, mas o clique na margem de dentro do painel também; por isso conferimos se o
+// ponto do clique ficou fora do retângulo do painel.
+for (const painel of document.querySelectorAll('.painel-lateral')) {
+  painel.addEventListener('click', (evento) => {
+    if (evento.target !== painel) return;
+    const r = painel.getBoundingClientRect();
+    const fora = evento.clientX < r.left || evento.clientX > r.right
+      || evento.clientY < r.top || evento.clientY > r.bottom;
+    if (fora) painel.close();
+  });
+}
+
+/**
+ * Quem abriu o painel, para devolver o foco ao fechar. O quadro é redesenhado depois de cada ação,
+ * e o botão original some; por isso guardamos um seletor (data-foco) e procuramos o botão novo.
+ */
+let focoAoFechar = null;
+for (const painel of document.querySelectorAll('.painel-lateral')) {
+  painel.addEventListener('close', () => {
+    if (focoAoFechar) document.querySelector(focoAoFechar)?.focus();
+    focoAoFechar = null;
+  });
 }
 
 let ocupado = false;
@@ -220,6 +276,7 @@ async function sair() {
 
 /** Volta para a tela de entrar (depois de sair ou se a sessão acabar). */
 function voltarParaEntrar() {
+  for (const painel of document.querySelectorAll('.painel-lateral[open]')) painel.close();
   $('#sair').hidden = true;
   modoCadastro = false; // quem acabou de sair quer "Entrar", não "Criar conta"
   atualizarModo();
@@ -323,6 +380,7 @@ async function entrarComCodigo() {
 let boardAtual = null;
 let colunasAtuais = []; // só as ativas (sem as arquivadas), na ordem do board
 let cartoesAtuais = []; // cartões do board, para contar quantos há no destino (WIP, história 4)
+let perfisAtuais = []; // nomes dos membros (responsável e histórico no painel do cartão)
 // Dados que as métricas usam (história 5): os mesmos que o quadro acabou de buscar, sem nova busca.
 let dadosDoFluxo = { cartoes: [], movimentos: [], colunas: [] };
 // Sprints do board aberto (história 6) e as ligações sprint_cartoes ({ sprint_id, cartao_id }).
@@ -334,10 +392,15 @@ async function abrirBoard(board) {
   // O nome entra antes de mostrar a tela: mostrarTela põe o foco neste título, e o leitor
   // de tela precisa encontrá-lo já preenchido.
   $('#nome-board').textContent = board.nome;
+  mostrarAba('board'); // todo board abre no quadro
   mostrarTela('tela-board');
   $('#codigo-board').textContent = board.codigo_convite;
   $('#lista-membros').replaceChildren(); // apaga os membros do board anterior
+  $('#avatares-membros').replaceChildren();
   $('#titulo-membros').textContent = 'Membros'; // e a contagem antiga também (revisão do Paulo)
+  $('#chips-colunas').replaceChildren();
+  $('#quadro').replaceChildren(); // o quadro do board anterior não aparece nem por um instante
+  limparDestaques();
   $('#lista-passagens').replaceChildren(); // apaga as passagens do board anterior
   // Sprints e dados do board anterior não podem aparecer no novo (história 6).
   dadosDoFluxo = { cartoes: [], movimentos: [], colunas: [] };
@@ -356,15 +419,77 @@ async function abrirBoard(board) {
  */
 function desenharMembros(membros, perfis) {
   const nomes = nomesDosMembros(membros, perfis);
-  $('#titulo-membros').textContent = `Membros (${nomes.length}):`;
+  $('#titulo-membros').textContent = `Membros (${nomes.length})`;
   $('#lista-membros').replaceChildren(...nomes.map((nome) => {
     const item = document.createElement('li');
-    item.textContent = nome; // textContent: nome digitado pelo usuário nunca vira HTML
+    const texto = document.createElement('span');
+    texto.textContent = nome; // textContent: nome digitado pelo usuário nunca vira HTML
+    item.append(criarAvatar(nome), texto);
     return item;
   }));
+  // No botão "Convidar", os avatares dos 3 primeiros membros (só enfeite: aria-hidden no HTML).
+  $('#avatares-membros').replaceChildren(...nomes.slice(0, 3).map((nome) => criarAvatar(nome)));
+}
+
+/**
+ * Avatar redondo com as iniciais (iniciaisDoNome, regras.js). As iniciais não são lidas pelo leitor
+ * de tela (aria-hidden): quem chama coloca o nome completo por perto, visível ou em .so-leitor.
+ */
+function criarAvatar(nome) {
+  const avatar = document.createElement('span');
+  avatar.className = 'avatar';
+  avatar.setAttribute('aria-hidden', 'true');
+  avatar.title = nome;
+  avatar.textContent = iniciaisDoNome(nome);
+  return avatar;
 }
 
 $('#voltar').addEventListener('click', () => acao(abrirMeusBoards));
+
+// Painel do convite (história 2): o código e os membros, com o botão de copiar.
+$('#abrir-convite').addEventListener('click', () => {
+  $('#copiado').textContent = '';
+  focoAoFechar = '#abrir-convite';
+  abrirPainel('painel-convite');
+});
+
+$('#copiar-codigo').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('#codigo-board').textContent);
+    $('#copiado').textContent = 'Código copiado.';
+  } catch {
+    // Sem permissão para a área de transferência (ou navegador antigo): a pessoa copia à mão.
+    $('#copiado').textContent = 'Não foi possível copiar. Selecione o código e copie.';
+  }
+});
+
+// ---------- Abas: "Board" e "Métricas e previsão" ----------
+
+/** Mostra a aba pedida ('board' ou 'metricas') e esconde a outra. */
+function mostrarAba(qual) {
+  for (const nome of ['board', 'metricas']) {
+    const ativa = nome === qual;
+    $(`#aba-${nome}`).setAttribute('aria-selected', String(ativa));
+    $(`#aba-${nome}`).tabIndex = ativa ? 0 : -1; // só a aba ativa entra no Tab; as setas trocam
+    $(`#secao-${nome}`).hidden = !ativa;
+  }
+  $('#abrir-novo-cartao').hidden = qual !== 'board';
+  // Os gráficos usam a largura da caixa para desenhar; com a aba escondida, ela era zero.
+  if (qual === 'metricas') {
+    desenharBurndown();
+    desenharCfd();
+  }
+}
+
+$('#aba-board').addEventListener('click', () => mostrarAba('board'));
+$('#aba-metricas').addEventListener('click', () => mostrarAba('metricas'));
+// Teclado: com o foco numa aba, ← e → passam para a outra (padrão de abas do WAI-ARIA).
+$('.abas').addEventListener('keydown', (evento) => {
+  if (evento.key !== 'ArrowLeft' && evento.key !== 'ArrowRight') return;
+  const proxima = $('#aba-board').getAttribute('aria-selected') === 'true' ? 'metricas' : 'board';
+  mostrarAba(proxima);
+  $(`#aba-${proxima}`).focus();
+});
 
 /**
  * Busca tudo o que o board mostra e desenha o quadro: colunas, cartões, o histórico de cada cartão
@@ -402,6 +527,7 @@ async function desenharColunas() {
 
   colunasAtuais = colunas.data.filter((c) => !c.arquivada);
   cartoesAtuais = cartoes.data;
+  perfisAtuais = perfis.data;
   dadosDoFluxo = { cartoes: cartoes.data, movimentos: movimentos.data, colunas: colunas.data };
   desenharMetricas(); // a cada movimento, as métricas acompanham
   preencherCartoesParaSprint(); // cartão novo já aparece para escolher na Sprint
@@ -410,139 +536,280 @@ async function desenharColunas() {
   desenharPrevisao(); // e a previsão de entrega (história 8)
   desenharMembros(membros.data, perfis.data);
   preencherResponsaveis(perfis.data);
-  const cartoesNa = (idColuna) => cartoes.data.filter((c) => c.coluna_id === idColuna);
-  const quantidadeNa = (idColuna) => cartoesNa(idColuna).length;
+  const quantidadeNa = (idColuna) => cartoes.data.filter((c) => c.coluna_id === idColuna).length;
 
   const quadro = $('#quadro');
+  const chips = $('#chips-colunas');
   quadro.replaceChildren();
+  chips.replaceChildren();
   colunasAtuais.forEach((coluna, i) => {
     const quantidade = quantidadeNa(coluna.id);
-    const { texto, cheia, acima } = situacaoWip({ limiteWip: coluna.limite_wip }, quantidade);
-
-    const nome = document.createElement('span');
-    nome.textContent = coluna.nome;
-    const wip = document.createElement('span');
-    // "2/2" no topo (história 4): em destaque quando a coluna enche e em vermelho quando passa.
-    wip.className = acima ? 'wip acima' : cheia ? 'wip cheia' : 'wip';
-    wip.textContent = texto;
-    wip.title = coluna.limite_wip == null
-      ? 'Cartões na coluna (sem limite de WIP)'
-      : 'Cartões na coluna / limite de WIP';
-    const titulo = document.createElement('h3');
-    titulo.append(nome, wip);
-
-    const acoes = document.createElement('div');
-    acoes.className = 'acoes';
-    acoes.append(
-      criarBotao('Renomear', `Renomear a coluna ${coluna.nome}`, () => acao(() => renomearColuna(coluna))),
-      criarBotao('WIP e política', `Mudar o limite de WIP e a política da coluna ${coluna.nome}`,
-        () => acao(() => editarWipEPolitica(coluna))),
-      criarBotao('←', `Mover ${coluna.nome} uma posição para trás`,
-        () => acao(() => reordenarColuna(coluna.id, -1)), i === 0),
-      criarBotao('→', `Mover ${coluna.nome} uma posição para frente`,
-        () => acao(() => reordenarColuna(coluna.id, +1)), i === colunasAtuais.length - 1),
-      // Colunas com papel (início/fim das métricas) não podem ser excluídas: o botão já vem desativado.
-      criarBotao('Excluir',
-        coluna.papel ? `${coluna.nome} é usada nas métricas e não pode ser excluída` : `Excluir a coluna ${coluna.nome}`,
-        () => acao(() => excluirColuna(coluna, quantidade)), Boolean(coluna.papel)),
-    );
-
-    const secao = document.createElement('section');
-    secao.className = 'coluna';
-    secao.append(titulo);
-    // Política de entrada (história 4), visível no topo. textContent: texto do usuário nunca vira HTML.
-    if (coluna.politica) {
-      const politica = document.createElement('p');
-      politica.className = 'politica';
-      politica.textContent = `Política: ${coluna.politica}`;
-      secao.append(politica);
-    }
-    secao.append(acoes);
-
-    // Texto visível com o motivo do "Excluir" desativado (o title de botão desativado
-    // nem sempre aparece no navegador).
-    if (coluna.papel) {
-      const aviso = document.createElement('p');
-      aviso.className = 'aviso-papel';
-      aviso.textContent = coluna.papel === 'inicio'
-        ? 'Início do fluxo nas métricas: não pode ser excluída.'
-        : 'Fim do fluxo nas métricas: não pode ser excluída.';
-      secao.append(aviso);
-    }
-
-    // Cartões da coluna (história 3).
-    const lista = document.createElement('ol');
-    lista.className = 'cartoes';
-    lista.setAttribute('aria-label', `Cartões em ${coluna.nome}`);
-    for (const cartao of cartoesNa(coluna.id)) {
-      const doCartao = movimentos.data.filter((m) => m.cartao_id === cartao.id);
-      lista.append(desenharCartao(cartao, doCartao, colunas.data, perfis.data));
-    }
-    secao.append(lista);
+    const secao = desenharColuna(coluna, i, quantidade, cartoes.data, movimentos.data, colunas.data, perfis.data);
     quadro.append(secao);
+    chips.append(desenharChip(coluna, i, quantidade, secao));
   });
+
+  // "+ Adicionar coluna": a última "coluna" do quadro (a nova entra no fim, proximaPosicao).
+  const novaColuna = document.createElement('button');
+  novaColuna.type = 'button';
+  novaColuna.className = 'nova-coluna';
+  novaColuna.textContent = '+ Adicionar coluna';
+  novaColuna.addEventListener('click', () => acao(criarColuna));
+  quadro.append(novaColuna);
+
+  // Se um painel estava aberto, ele mostra os dados novos (ex.: o cartão acabou de mudar de coluna).
+  if ($('#painel-cartao').open) desenharPainelCartao();
+  if ($('#painel-coluna').open) desenharPainelColuna();
 }
 
 /**
- * Um cartão: título, pontos e responsável; botões ← → (mover) e Desfazer; e o histórico.
- * Todo texto do usuário entra por textContent.
+ * Cor de cada coluna: a mesma da faixa dela no CFD (CORES_CFD, na ordem do board). Assim quem
+ * olha o gráfico reconhece a coluna sem procurar a legenda.
  */
-function desenharCartao(cartao, movimentos, todasAsColunas, perfis) {
+function corDaColuna(posicaoNoBoard) {
+  return corDaFaixa(posicaoNoBoard);
+}
+
+/** Uma coluna do quadro: título, selo de WIP, botão de configurar, política e cartões. */
+function desenharColuna(coluna, i, quantidade, cartoes, movimentos, todasAsColunas, perfis) {
+  const { texto, cheia, acima } = situacaoWip({ limiteWip: coluna.limite_wip }, quantidade);
+
+  const secao = document.createElement('section');
+  secao.className = 'coluna';
+  secao.style.setProperty('--cor-coluna', corDaColuna(i)); // a faixa colorida em cima (style.css)
+  secao.setAttribute('aria-labelledby', `titulo-coluna-${coluna.id}`);
+
+  const topo = document.createElement('div');
+  topo.className = 'topo-coluna';
+  const titulo = document.createElement('h3');
+  titulo.id = `titulo-coluna-${coluna.id}`;
+  titulo.textContent = coluna.nome; // textContent: o nome é texto do usuário
+  // Selo "2/2" (história 4): amarelo quando a coluna enche e vermelho quando passa.
+  const selo = criarSeloWip(texto, cheia, acima);
+  selo.title = coluna.limite_wip == null
+    ? 'Cartões na coluna (sem limite de WIP)'
+    : 'Cartões na coluna / limite de WIP';
+  // ⋯ abre o painel da coluna: nome, WIP e política, posição e excluir.
+  const configurar = criarBotaoIcone(ICONE_MAIS, `Configurar a coluna ${coluna.nome}`,
+    () => abrirPainelColuna(coluna.id));
+  configurar.dataset.foco = `configurar-${coluna.id}`;
+  topo.append(titulo, selo, configurar);
+  secao.append(topo);
+
+  // Política de entrada (história 4), visível no topo. textContent: texto do usuário nunca vira HTML.
+  if (coluna.politica) {
+    const politica = document.createElement('p');
+    politica.className = 'politica';
+    politica.textContent = coluna.politica;
+    secao.append(politica);
+  }
+
+  // Cartões da coluna (história 3).
+  const lista = document.createElement('ol');
+  lista.className = 'cartoes';
+  lista.setAttribute('aria-label', `Cartões em ${coluna.nome}`);
+  for (const cartao of cartoes.filter((c) => c.coluna_id === coluna.id)) {
+    lista.append(desenharCartao(cartao, todasAsColunas, perfis));
+  }
+  secao.append(lista);
+  if (quantidade === 0) {
+    const vazia = document.createElement('p');
+    vazia.className = 'coluna-vazia';
+    vazia.textContent = 'Nenhum cartão aqui.';
+    secao.append(vazia);
+  }
+  return secao;
+}
+
+/** Selo de WIP ("2/2"). A cor reforça o número; o número continua sendo a informação. */
+function criarSeloWip(texto, cheia, acima) {
+  const selo = document.createElement('span');
+  selo.className = acima ? 'selo-wip acima' : cheia ? 'selo-wip cheia' : 'selo-wip';
+  selo.textContent = texto;
+  return selo;
+}
+
+/**
+ * Chip da coluna (só aparece no celular, style.css): cor, nome e WIP. Tocar rola o quadro até
+ * a coluna, que no celular ocupa quase a tela toda.
+ */
+function desenharChip(coluna, i, quantidade, secao) {
+  const { texto, cheia, acima } = situacaoWip({ limiteWip: coluna.limite_wip }, quantidade);
+  const chip = document.createElement('button');
+  chip.type = 'button';
+  const amostra = document.createElement('span');
+  amostra.className = 'amostra';
+  amostra.style.background = corDaColuna(i);
+  const nome = document.createElement('span');
+  nome.textContent = coluna.nome;
+  chip.append(amostra, nome, criarSeloWip(texto, cheia, acima));
+  chip.addEventListener('click', () => {
+    // Quem pediu ao sistema "reduzir movimento" vai direto, sem a rolagem animada.
+    const semAnimacao = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    secao.scrollIntoView({ behavior: semAnimacao ? 'auto' : 'smooth', block: 'nearest', inline: 'start' });
+  });
+  return chip;
+}
+
+/// Ícones em SVG feito à mão (traço com a cor do texto, currentColor no style.css).
+// Cada ícone é uma lista de [tipo, atributos], desenhada com elementoSvg (sem innerHTML).
+const ICONE_MAIS = [['circle', { cx: 3, cy: 8, r: 1.5 }], ['circle', { cx: 8, cy: 8, r: 1.5 }], ['circle', { cx: 13, cy: 8, r: 1.5 }]];
+const ICONE_SETA = [['path', { d: 'M3 8h9M8.5 4.5 12 8l-3.5 3.5' }]];
+
+/** Botão só com ícone. rotulo = o que o leitor de tela diz (e a dica do mouse). */
+function criarBotaoIcone(desenho, rotulo, aoClicar, desativado = false) {
+  const botao = criarBotao('', rotulo, aoClicar, desativado);
+  botao.classList.add('icone');
+  const svg = elementoSvg('svg', { width: 16, height: 16, viewBox: '0 0 16 16', 'aria-hidden': 'true' });
+  svg.append(...desenho.map(([tipo, atributos]) => elementoSvg(tipo, atributos)));
+  botao.append(svg);
+  return botao;
+}
+
+/**
+ * Um cartão: o título, os pontos e o avatar do responsável (clicar abre o painel do cartão) e a
+ * seta → que manda para a próxima coluna. Todo texto do usuário entra por textContent.
+ */
+function desenharCartao(cartao, todasAsColunas, perfis) {
   const item = document.createElement('li');
   item.className = 'cartao';
 
-  const titulo = document.createElement('p');
+  const abrir = document.createElement('button');
+  abrir.type = 'button';
+  abrir.className = 'abrir-cartao';
+  abrir.dataset.foco = `cartao-${cartao.id}`;
+  abrir.addEventListener('click', () => abrirPainelCartao(cartao.id));
+  const titulo = document.createElement('span');
   titulo.className = 'titulo-cartao';
   titulo.textContent = cartao.titulo;
-  item.append(titulo);
+  abrir.append(titulo);
 
-  const detalhes = [];
-  if (cartao.pontos !== null) detalhes.push(`${cartao.pontos} pt`);
+  const info = document.createElement('span');
+  info.className = 'info-cartao';
+  if (cartao.pontos !== null) {
+    const pontos = document.createElement('span');
+    pontos.className = 'pontos';
+    pontos.textContent = `${cartao.pontos} pt`;
+    info.append(pontos);
+  }
   if (cartao.responsavel_id) {
-    detalhes.push(perfis.find((p) => p.id === cartao.responsavel_id)?.nome ?? 'Membro sem nome');
+    const nome = nomeDoResponsavel(cartao, perfis);
+    const lido = document.createElement('span');
+    lido.className = 'so-leitor';
+    lido.textContent = `Responsável: ${nome}`;
+    info.append(criarAvatar(nome), lido);
   }
-  if (detalhes.length > 0) {
-    const info = document.createElement('p');
-    info.className = 'info-cartao';
-    info.textContent = detalhes.join(' · ');
-    item.append(info);
-  }
+  if (info.childElementCount > 0) abrir.append(info);
 
-  // Botões em vez de arrastar: funcionam no celular e no teclado.
-  const esquerda = colunaVizinha(colunasAtuais, cartao.coluna_id, -1);
+  // Botão em vez de arrastar: funciona no celular e no teclado. As outras colunas ficam no painel.
   const direita = colunaVizinha(colunasAtuais, cartao.coluna_id, +1);
-  const voltarPara = movimentoParaDesfazer(movimentos);
   const nomeDa = (id) => todasAsColunas.find((c) => c.id === id)?.nome;
-  const acoes = document.createElement('div');
-  acoes.className = 'acoes';
-  acoes.append(
-    criarBotao('←', esquerda ? `Mover "${cartao.titulo}" para ${nomeDa(esquerda)}` : 'Não há coluna à esquerda',
-      () => acao(() => moverCartao(cartao, esquerda)), !esquerda),
-    criarBotao('→', direita ? `Mover "${cartao.titulo}" para ${nomeDa(direita)}` : 'Não há coluna à direita',
-      () => acao(() => moverCartao(cartao, direita)), !direita),
-    // Desfazer = movimento NOVO de volta para a coluna de origem; nada é apagado do histórico.
-    criarBotao('Desfazer',
-      voltarPara ? `Desfazer o último movimento de "${cartao.titulo}" (volta para ${nomeDa(voltarPara)})`
-        : 'O cartão acabou de ser criado: não há movimento para desfazer',
-      () => acao(() => moverCartao(cartao, voltarPara)), !voltarPara),
+  const avancar = criarBotaoIcone(ICONE_SETA,
+    direita ? `Mover "${cartao.titulo}" para ${nomeDa(direita)}` : 'Já está na última coluna',
+    () => acao(() => moverCartao(cartao, direita)), !direita);
+  avancar.classList.add('avancar');
+
+  item.append(abrir, avancar);
+  return item;
+}
+
+/** Nome do responsável do cartão (ou um aviso, se o perfil não veio). */
+function nomeDoResponsavel(cartao, perfis) {
+  return perfis.find((p) => p.id === cartao.responsavel_id)?.nome ?? 'Membro sem nome';
+}
+
+// ---------- Painel do cartão (história 3) ----------
+// Mover para qualquer coluna, desfazer o último movimento e ler o histórico.
+
+let cartaoAberto = null; // id do cartão que está no painel
+
+function abrirPainelCartao(idCartao) {
+  cartaoAberto = idCartao;
+  focoAoFechar = `[data-foco="cartao-${idCartao}"]`;
+  desenharPainelCartao();
+  abrirPainel('painel-cartao');
+}
+
+/** Preenche o painel com os dados mais novos do cartão (chamado também depois de cada redesenho). */
+function desenharPainelCartao() {
+  const cartao = cartoesAtuais.find((c) => c.id === cartaoAberto);
+  if (!cartao) { // o cartão sumiu do board (não deveria acontecer: cartão não é apagado)
+    fecharPainel('painel-cartao');
+    return;
+  }
+  const { movimentos, colunas: todasAsColunas } = dadosDoFluxo;
+  const doCartao = movimentos.filter((m) => m.cartao_id === cartao.id);
+  const posicao = colunasAtuais.findIndex((c) => c.id === cartao.coluna_id);
+  const nomeDa = (id) => todasAsColunas.find((c) => c.id === id)?.nome;
+
+  $('#painel-cartao-titulo').textContent = cartao.titulo;
+  const amostra = document.createElement('span');
+  amostra.className = 'amostra';
+  amostra.style.background = corDaColuna(posicao);
+  const nomeColuna = document.createElement('span');
+  nomeColuna.textContent = nomeDa(cartao.coluna_id) ?? '';
+  $('#painel-cartao-coluna').replaceChildren(amostra, nomeColuna);
+
+  // Pontos e responsável.
+  const dado = (rotulo, valor) => {
+    const caixa = document.createElement('div');
+    const dt = document.createElement('dt');
+    dt.textContent = rotulo;
+    const dd = document.createElement('dd');
+    dd.textContent = valor;
+    caixa.append(dt, dd);
+    return caixa;
+  };
+  $('#painel-cartao-dados').replaceChildren(
+    dado('Pontos', cartao.pontos === null ? 'sem pontos' : String(cartao.pontos)),
+    dado('Responsável', cartao.responsavel_id ? nomeDoResponsavel(cartao, perfisAtuais) : 'Ninguém'),
   );
-  item.append(acoes);
+
+  // "Mover para": uma opção por coluna ativa, com o WIP de cada uma. A atual fica desativada.
+  $('#painel-cartao-destinos').replaceChildren(...colunasAtuais.map((coluna, i) => {
+    const quantidade = cartoesAtuais.filter((c) => c.coluna_id === coluna.id).length;
+    const { texto, cheia } = situacaoWip({ limiteWip: coluna.limite_wip }, quantidade);
+    const atual = coluna.id === cartao.coluna_id;
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.disabled = atual;
+    if (atual) botao.setAttribute('aria-current', 'true');
+    const cor = document.createElement('span');
+    cor.className = 'amostra';
+    cor.style.background = corDaColuna(i);
+    const nome = document.createElement('span');
+    nome.className = 'nome-destino';
+    nome.textContent = coluna.nome;
+    const nota = document.createElement('span');
+    nota.className = !atual && cheia ? 'nota-destino cheia' : 'nota-destino';
+    nota.textContent = atual ? 'Está aqui' : cheia ? `${texto} no limite` : texto;
+    botao.append(cor, nome, nota);
+    // O WIP é conferido no moverCartao: no limite, ele pede a justificativa (história 4).
+    botao.addEventListener('click', () => acao(() => moverCartao(cartao, coluna.id)));
+    return botao;
+  }));
+
+  // Desfazer = movimento NOVO de volta para a coluna de origem; nada é apagado do histórico.
+  const voltarPara = movimentoParaDesfazer(doCartao);
+  const desfazer = $('#painel-cartao-desfazer');
+  desfazer.disabled = !voltarPara;
+  desfazer.textContent = voltarPara
+    ? `Desfazer o último movimento (volta para ${nomeDa(voltarPara)})`
+    : 'Nada para desfazer: o cartão acabou de ser criado';
+  // onclick (e não addEventListener): o painel é redesenhado várias vezes e só pode haver um.
+  desfazer.onclick = () => acao(() => moverCartao(cartao, voltarPara));
 
   // Histórico só para ler: não há botão de editar nem de apagar (e o banco também não deixa).
-  const historico = montarHistorico(movimentos, todasAsColunas, perfis);
-  const caixa = document.createElement('details');
-  const resumo = document.createElement('summary');
-  resumo.textContent = `Histórico (${historico.length})`;
-  const linhas = document.createElement('ol');
-  linhas.className = 'historico';
-  for (const h of historico) {
+  const historico = montarHistorico(doCartao, todasAsColunas, perfisAtuais);
+  $('#painel-cartao-historico').replaceChildren(...historico.map((h) => {
     const linha = document.createElement('li');
-    linha.textContent = `${h.quando} · ${h.texto} · ${h.quem}`;
-    linhas.append(linha);
-  }
-  caixa.append(resumo, linhas);
-  item.append(caixa);
-  return item;
+    const oQue = document.createElement('strong');
+    oQue.textContent = h.texto;
+    const quando = document.createElement('span');
+    quando.textContent = `${h.quando} · ${h.quem}`;
+    linha.append(oQue, quando);
+    return linha;
+  }));
 }
 
 /**
@@ -594,6 +861,15 @@ function preencherResponsaveis(perfis) {
   lista.value = opcoes.some((o) => o.value === escolhido) ? escolhido : '';
 }
 
+// Painel do cartão novo: abre pelo "+ Novo cartão" e diz em que coluna o cartão vai entrar.
+$('#abrir-novo-cartao').addEventListener('click', () => {
+  $('#novo-cartao-onde').textContent = colunasAtuais[0] ? `O cartão entra em ${colunasAtuais[0].nome}.` : '';
+  focoAoFechar = '#abrir-novo-cartao';
+  abrirPainel('painel-novo-cartao');
+  // Com mouse, o cursor já vai para o título. No celular não: o teclado abriria cobrindo a gaveta.
+  if (matchMedia('(pointer: fine)').matches) $('#titulo-cartao-novo').focus();
+});
+
 $('#form-cartao').addEventListener('submit', (evento) => {
   evento.preventDefault();
   acao(criarCartao);
@@ -605,7 +881,7 @@ async function criarCartao() {
   const pontos = $('#pontos-cartao-novo').value;
   const erros = validarCartao({ titulo, pontos });
   if (erros.length > 0) {
-    mostrarMensagem(erros.join(' '));
+    mostrarMensagem(erros.join(' ')); // aparece dentro do painel (mostrarMensagem)
     return;
   }
   // Só os campos que o banco deixa mandar (grant insert): criado_em e criado_por vêm do banco.
@@ -621,50 +897,80 @@ async function criarCartao() {
     return;
   }
   $('#form-cartao').reset();
+  // Redesenha antes de fechar: ao fechar, o foco volta para o "+ Novo cartão", e o cartão já está no quadro.
   await desenharColunas();
+  fecharPainel('painel-novo-cartao');
 }
 
-async function renomearColuna(coluna) {
-  const valores = await perguntar({
-    titulo: 'Renomear coluna',
-    campos: [{ rotulo: 'Novo nome da coluna', valor: coluna.nome }],
-    botaoOk: 'Renomear',
-    validar: ([nome]) => validarNome(nome, 'da coluna'),
-  });
-  if (valores === null) return; // clicou em Cancelar
-  const [novoNome] = valores;
-  const { error } = await supabase.from('colunas').update({ nome: novoNome.trim() }).eq('id', coluna.id);
-  if (error) {
-    mostrarMensagem('Não foi possível renomear a coluna.');
+// ---------- Painel da coluna (histórias 1 e 4) ----------
+// Nome, limite de WIP e política num formulário só; posição (← →) e excluir logo abaixo.
+
+let colunaAberta = null; // id da coluna que está no painel
+
+function abrirPainelColuna(idColuna) {
+  const coluna = colunasAtuais.find((c) => c.id === idColuna);
+  colunaAberta = idColuna;
+  focoAoFechar = `[data-foco="configurar-${idColuna}"]`;
+  // Os campos são preenchidos só ao abrir: o redesenho depois de ← → não apaga o que foi digitado.
+  $('#coluna-nome').value = coluna.nome;
+  $('#coluna-wip').value = String(coluna.limite_wip ?? '');
+  $('#coluna-politica').value = coluna.politica ?? '';
+  desenharPainelColuna();
+  abrirPainel('painel-coluna');
+}
+
+/** Título, setas de posição e o "Excluir" (desativado nas colunas com papel). */
+function desenharPainelColuna() {
+  const i = colunasAtuais.findIndex((c) => c.id === colunaAberta);
+  if (i === -1) { // a coluna foi arquivada
+    fecharPainel('painel-coluna');
     return;
   }
-  await desenharColunas();
+  const coluna = colunasAtuais[i];
+  $('#painel-coluna-titulo').textContent = `Coluna ${coluna.nome}`;
+  $('#coluna-esquerda').disabled = i === 0;
+  $('#coluna-esquerda').setAttribute('aria-label', `Mover ${coluna.nome} uma posição para trás`);
+  $('#coluna-direita').disabled = i === colunasAtuais.length - 1;
+  $('#coluna-direita').setAttribute('aria-label', `Mover ${coluna.nome} uma posição para frente`);
+  // Colunas com papel (início/fim das métricas) não podem ser excluídas: o botão já vem desativado,
+  // com o motivo escrito embaixo (o title de botão desativado nem sempre aparece no navegador).
+  $('#coluna-excluir').disabled = Boolean(coluna.papel);
+  $('#coluna-motivo').textContent = coluna.papel === 'inicio'
+    ? 'Início do fluxo nas métricas: não pode ser excluída.'
+    : coluna.papel === 'fim' ? 'Fim do fluxo nas métricas: não pode ser excluída.' : '';
 }
 
-/** Muda o limite de WIP e a política de entrada da coluna (história 4). */
-async function editarWipEPolitica(coluna) {
-  // Os dois campos na mesma caixa (antes eram dois prompt() seguidos).
-  const valores = await perguntar({
-    titulo: `WIP e política de "${coluna.nome}"`,
-    campos: [
-      { rotulo: 'Limite de WIP (vazio = sem limite)', valor: String(coluna.limite_wip ?? ''), inputmode: 'numeric' },
-      { rotulo: 'Política de entrada (ex.: "Só entra com critério de aceite claro"; vazio = sem política)',
-        valor: coluna.politica ?? '', multilinha: true },
-    ],
-    botaoOk: 'Salvar',
-    validar: ([digitado]) => lerLimiteWip(digitado).erros,
-  });
-  if (valores === null) return; // clicou em Cancelar
-  const [digitado, politica] = valores;
-  const { limite } = lerLimiteWip(digitado); // já conferido no validar
+$('#form-painel-coluna').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  acao(salvarColuna);
+});
+$('#coluna-esquerda').addEventListener('click', () => acao(() => reordenarColuna(colunaAberta, -1)));
+$('#coluna-direita').addEventListener('click', () => acao(() => reordenarColuna(colunaAberta, +1)));
+$('#coluna-excluir').addEventListener('click', () => {
+  const coluna = colunasAtuais.find((c) => c.id === colunaAberta);
+  const quantidade = cartoesAtuais.filter((c) => c.coluna_id === colunaAberta).length;
+  acao(() => excluirColuna(coluna, quantidade));
+});
 
+/** Grava nome, limite de WIP e política de uma vez (antes eram "Renomear" e "WIP e política"). */
+async function salvarColuna() {
+  const nome = $('#coluna-nome').value;
+  const { limite, erros: errosDoWip } = lerLimiteWip($('#coluna-wip').value);
+  const erros = [...validarNome(nome, 'da coluna'), ...errosDoWip];
+  if (erros.length > 0) {
+    mostrarMensagem(erros.join(' ')); // aparece dentro do painel, e o que foi digitado continua lá
+    return;
+  }
   const { error } = await supabase.from('colunas')
-    .update({ limite_wip: limite, politica: lerPolitica(politica) }).eq('id', coluna.id);
+    .update({ nome: nome.trim(), limite_wip: limite, politica: lerPolitica($('#coluna-politica').value) })
+    .eq('id', colunaAberta);
   if (error) {
-    mostrarMensagem('Não foi possível salvar o limite de WIP e a política.');
+    mostrarMensagem('Não foi possível salvar a coluna.');
     return;
   }
+  // Redesenha antes de fechar: o foco volta para o ⋯ da coluna, e esse botão é recriado no redesenho.
   await desenharColunas();
+  fecharPainel('painel-coluna');
 }
 
 /**
@@ -729,11 +1035,16 @@ async function desenharPassagens() {
   // textContent em tudo: título, nomes e justificativa foram digitados por usuários.
   lista.replaceChildren(...passagens.map((p) => {
     const item = document.createElement('li');
-    const cabecalho = document.createElement('strong');
-    cabecalho.textContent = `${p.quando} · ${p.cartao}: ${p.de} → ${p.para} · ${p.quem}`;
-    const motivo = document.createElement('p');
-    motivo.textContent = `Justificativa: ${p.justificativa}`;
-    item.append(cabecalho, motivo);
+    const texto = document.createElement('div');
+    const oQue = document.createElement('p');
+    const cartao = document.createElement('strong');
+    cartao.textContent = p.cartao;
+    oQue.append(cartao, ` foi de ${p.de} para ${p.para}`);
+    const detalhes = document.createElement('p');
+    detalhes.className = 'resumo-apagado';
+    detalhes.textContent = `${p.quando} · ${p.quem} · Justificativa: ${p.justificativa}`;
+    texto.append(oQue, detalhes);
+    item.append(texto);
     return item;
   }));
 }
@@ -774,18 +1085,17 @@ async function excluirColuna(coluna, quantidadeCartoes) {
   await desenharColunas();
 }
 
-$('#form-coluna').addEventListener('submit', (evento) => {
-  evento.preventDefault();
-  acao(criarColuna);
-});
-
+/** "+ Adicionar coluna" (fim do quadro): pede o nome na caixa de diálogo e cria a coluna no fim. */
 async function criarColuna() {
-  const nome = $('#nome-coluna-nova').value;
-  const erros = validarNome(nome, 'da coluna');
-  if (erros.length > 0) {
-    mostrarMensagem(erros.join(' '));
-    return;
-  }
+  const valores = await perguntar({
+    titulo: 'Nova coluna',
+    texto: 'A coluna entra no fim do board.',
+    campos: [{ rotulo: 'Nome da coluna' }],
+    botaoOk: 'Adicionar coluna',
+    validar: ([nome]) => validarNome(nome, 'da coluna'), // o erro aparece dentro da caixa
+  });
+  if (valores === null) return; // Cancelar
+  const [nome] = valores;
   // A coluna nova entra no fim (proximaPosicao, em regras.js).
   const { error } = await supabase.from('colunas')
     .insert({ board_id: boardAtual.id, nome: nome.trim(), posicao: proximaPosicao(colunasAtuais) });
@@ -793,7 +1103,6 @@ async function criarColuna() {
     mostrarMensagem('Não foi possível criar a coluna.');
     return;
   }
-  $('#form-coluna').reset();
   await desenharColunas();
 }
 
@@ -821,15 +1130,23 @@ function desenharMetricas() {
     resumo.textContent = erroNoPeriodo;
     $('#tabela-metricas').replaceChildren();
     $('#tabela-throughput').replaceChildren();
+    limparDestaques();
     return;
   }
 
   const r = metricasDoFluxo({ ...dadosDoFluxo, de, ate });
+  // Destaques no topo da aba: os mesmos números do resumo, maiores.
+  const throughput = r.throughputMedio.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  // Sem cartão concluído no período, a média é null: aparece só "—" (e não "— dias").
+  const emDias = (media) => (media === null ? '—' : `${formatarDias(media)} dias`);
+  $('#destaque-lead').textContent = emDias(r.leadTimeMedio);
+  $('#destaque-cycle').textContent = emDias(r.cycleTimeMedio);
+  $('#destaque-throughput').textContent = `${throughput} / semana`;
   resumo.textContent = `${r.cartoes.length} cartão(ões) concluído(s) no período · `
     + `Lead Time médio: ${formatarDias(r.leadTimeMedio)} dias · `
     + `Cycle Time médio: ${formatarDias(r.cycleTimeMedio)} dias · `
     // Throughput com até 2 casas: 1 cartão em 4 semanas aparece 0,25 (e não 0,3), como na conta à mão.
-    + `Throughput médio: ${r.throughputMedio.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} por semana`;
+    + `Throughput médio: ${throughput} por semana`;
 
   // Valor de cada cartão, para conferir a conta (critério 3).
   $('#tabela-metricas').replaceChildren(
@@ -844,6 +1161,14 @@ function desenharMetricas() {
     linhaDeTabela('th', ['Semana (segunda a domingo)', 'Concluídos']),
     ...r.throughput.map((s) => linhaDeTabela('td', [`a partir de ${diaCurto(s.semana)}`, String(s.concluidos)])),
   );
+}
+
+/** Volta os quatro destaques para "—" (ao trocar de board ou com período inválido). */
+function limparDestaques() {
+  for (const id of ['#destaque-previsao', '#destaque-lead', '#destaque-cycle', '#destaque-throughput']) {
+    $(id).textContent = '—';
+  }
+  $('#destaque-previsao-nota').textContent = '';
 }
 
 /** "2026-11-16" → "16/11/2026". */
@@ -950,7 +1275,7 @@ function desenharBurndown() {
   const aviso = $('#aviso-sem-pontos');
   const sprint = sprintsDoBoard.find((s) => s.id === $('#sprint-escolhida').value);
   if (!sprint) {
-    resumo.textContent = 'Nenhuma Sprint criada ainda. Crie uma acima, com as datas e os cartões.';
+    resumo.textContent = 'Nenhuma Sprint criada ainda. Crie uma em "+ Nova Sprint", logo abaixo.';
     aviso.textContent = '';
     $('#grafico-burndown').replaceChildren();
     $('#tabela-burndown').replaceChildren();
@@ -1249,6 +1574,9 @@ function limparPrevisao(textoDoResumo = '', aviso = '') {
   $('#resumo-previsao').textContent = textoDoResumo;
   $('#aviso-previsao').textContent = aviso;
   $('#tabela-previsao').replaceChildren();
+  $('#barras-previsao').replaceChildren();
+  $('#destaque-previsao').textContent = '—';
+  $('#destaque-previsao-nota').textContent = textoDoResumo === '' ? '' : 'sem previsão: veja o painel abaixo';
 }
 
 /** Roda a simulação com a semente da tela e mostra as datas de 50%, 85% e 95%. */
@@ -1296,6 +1624,32 @@ function desenharPrevisao() {
       ? [`${p.chance}%`, 'mais de 10 anos', `mais de ${TETO_DE_DIAS.toLocaleString('pt-BR')}`]
       : [`${p.chance}%`, diaCurto(p.dia), String(p.dias)])),
   );
+
+  // Barras: o comprimento é proporcional aos dias; a maior chance (a mais longa) ocupa o trilho todo.
+  // Chance que passou do teto (dias null) também ocupa o trilho todo.
+  const maisLonga = Math.max(...r.previsoes.map((p) => p.dias ?? 0), 1);
+  $('#barras-previsao').replaceChildren(...r.previsoes.map((p) => {
+    const item = document.createElement('li');
+    const chance = document.createElement('strong');
+    chance.textContent = `${p.chance}%`;
+    const trilho = document.createElement('span');
+    trilho.className = 'trilho';
+    trilho.setAttribute('aria-hidden', 'true'); // a data ao lado já diz tudo; a barra é só visual
+    const barra = document.createElement('span');
+    barra.style.width = p.dias === null ? '100%' : `${Math.max(4, (p.dias / maisLonga) * 100)}%`;
+    trilho.append(barra);
+    const data = document.createElement('span');
+    data.className = 'data';
+    data.textContent = p.dias === null ? 'mais de 10 anos' : diaCurto(p.dia);
+    item.append(chance, trilho, data);
+    return item;
+  }));
+
+  // Destaque no topo da aba: a data de 85% (a que o time usa para combinar prazo).
+  const de85 = r.previsoes.find((p) => p.chance === 85);
+  $('#destaque-previsao').textContent = !de85 ? '—'
+    : de85.dias === null ? 'mais de 10 anos' : `até ${diaCurto(de85.dia)}`; // com o ano: pode virar o ano
+  $('#destaque-previsao-nota').textContent = `85% de chance para os ${restantes} cartão(ões) que faltam`;
 }
 
 // ---------- Início ----------
