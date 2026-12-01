@@ -694,7 +694,12 @@ export function throughputDiario({ cartoes, movimentos, colunas, de, ate, hoje }
 
 /** Cartões que ainda não estão na coluna de papel 'fim' (história 8). */
 export function contarRestantes({ cartoes, movimentos, colunas }) {
-  return cartoes.filter((cartao) => fimDoCartao(cartao, movimentos, colunas) === null).length;
+  return cartoesRestantes({ cartoes, movimentos, colunas }).length;
+}
+
+/** Quais cartões ainda não estão na coluna de papel 'fim' (a H9 mostra a lista para "tirar"). */
+export function cartoesRestantes({ cartoes, movimentos, colunas }) {
+  return cartoes.filter((cartao) => fimDoCartao(cartao, movimentos, colunas) === null);
 }
 
 /** Quando o cartão entrou no fim (só se ele está lá agora), ou null. Regra de datasDoFluxo (H5). */
@@ -775,4 +780,46 @@ export function iniciaisDoNome(nome) {
   const primeira = partes[0][0];
   const ultima = partes.length > 1 ? partes.at(-1)[0] : '';
   return (primeira + ultima).toLocaleUpperCase('pt-BR');
+}
+
+// ---------- História 9: simulador de cenários ("E se...?") ----------
+// Definições:
+// - O cenário "E se...?" usa a mesma previsão da H8 (preverEntrega), mudando só quantos cartões faltam:
+//   restantes do board − cartões tirados + cartões acrescentados. Nada é gravado no banco: tirar e
+//   acrescentar existem só nesta conta (o board e o histórico de movimentos não mudam).
+// - "Chance de terminar até a data-alvo" = porcentagem dos cenários simulados cuja duração cabe nos dias
+//   de hoje até a data-alvo (a simulação começa amanhã, decisão 4 da H8). Cenário que passou do teto
+//   de dias não terminou, então nunca conta.
+
+export const MAXIMO_ACRESCENTADOS = 999;
+
+/**
+ * Quantos cartões faltam no cenário "E se...?" (história 9).
+ * @param {{restantes: number, tirados: number, acrescentados: number}} dados
+ * @returns {{erro: string|null, restantes: number|null}}
+ */
+export function restantesDoCenario({ restantes, tirados, acrescentados }) {
+  if (!Number.isInteger(acrescentados) || acrescentados < 0 || acrescentados > MAXIMO_ACRESCENTADOS) {
+    return { erro: `Acrescente um número inteiro de 0 a ${MAXIMO_ACRESCENTADOS} cartões.`, restantes: null };
+  }
+  if (tirados > restantes) {
+    return { erro: `Não dá para tirar mais cartões do que os ${restantes} restantes.`, restantes: null };
+  }
+  return { erro: null, restantes: restantes - tirados + acrescentados };
+}
+
+/**
+ * Chance (de 0 a 100) de terminar até a data-alvo (história 9). Definição no início desta seção.
+ * @param {{duracoes: number[], hoje: string, dataAlvo: string, tetoDeDias?: number}} dados
+ *   duracoes = as de preverEntrega; hoje e dataAlvo "AAAA-MM-DD"
+ * @returns {{erro: string|null, chance: number|null}}
+ */
+export function chanceAteData({ duracoes, hoje, dataAlvo, tetoDeDias = TETO_DE_DIAS }) {
+  if (!dataAlvo) return { erro: 'Escolha a data-alvo.', chance: null };
+  // "AAAA-MM-DD": comparar os textos é o mesmo que comparar as datas.
+  if (dataAlvo <= hoje) return { erro: 'Escolha uma data-alvo depois de hoje.', chance: null };
+
+  const diasAteAlvo = Math.round(diasEntre(`${hoje}T00:00:00Z`, `${dataAlvo}T00:00:00Z`));
+  const terminam = duracoes.filter((dias) => dias <= tetoDeDias && dias <= diasAteAlvo).length;
+  return { erro: null, chance: (terminam * 100) / duracoes.length };
 }

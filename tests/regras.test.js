@@ -13,6 +13,7 @@ import {
   cfd, cfdParaCsv,
   criarSorteio, throughputDiario, contarRestantes, preverEntrega, TETO_DE_DIAS,
   iniciaisDoNome,
+  cartoesRestantes, restantesDoCenario, chanceAteData,
 } from '../js/regras.js';
 
 // Dados fictícios: nada de nome, e-mail ou dado real nos testes.
@@ -1019,6 +1020,11 @@ describe('throughputDiario e contarRestantes', () => {
   it('restantes = cartões que não estão na coluna de fim agora (C voltou; E nunca saiu do backlog)', () => {
     expect(contarRestantes({ cartoes, movimentos, colunas })).toBe(2);
   });
+
+  it('cartoesRestantes devolve quais são, na ordem dos cartões (H9 usa para "tirar da simulação")', () => {
+    expect(cartoesRestantes({ cartoes, movimentos, colunas }).map((c) => c.titulo))
+      .toEqual(['Cartão C', 'Cartão E']);
+  });
 });
 
 describe('preverEntrega', () => {
@@ -1143,5 +1149,63 @@ describe('iniciaisDoNome', () => {
   it('nome vazio ou sem nome: "?"', () => {
     expect(iniciaisDoNome('   ')).toBe('?');
     expect(iniciaisDoNome(undefined)).toBe('?');
+  });
+});
+
+// ---------- História 9: simulador de cenários ("E se...?") ----------
+describe('restantesDoCenario', () => {
+  it('tira e acrescenta cartões só na conta: 5 restantes − 2 tirados + 3 acrescentados = 6', () => {
+    expect(restantesDoCenario({ restantes: 5, tirados: 2, acrescentados: 3 }))
+      .toEqual({ erro: null, restantes: 6 });
+  });
+
+  it('sem mudança, o cenário tem os mesmos restantes; tirar todos dá 0', () => {
+    expect(restantesDoCenario({ restantes: 4, tirados: 0, acrescentados: 0 }).restantes).toBe(4);
+    expect(restantesDoCenario({ restantes: 4, tirados: 4, acrescentados: 0 }).restantes).toBe(0);
+  });
+
+  it('não deixa tirar mais cartões do que os restantes', () => {
+    expect(restantesDoCenario({ restantes: 2, tirados: 3, acrescentados: 0 }))
+      .toEqual({ erro: 'Não dá para tirar mais cartões do que os 2 restantes.', restantes: null });
+  });
+
+  it('acrescentar só aceita inteiro de 0 a 999', () => {
+    const erro = 'Acrescente um número inteiro de 0 a 999 cartões.';
+    for (const acrescentados of [-1, 1.5, 1000, Number.NaN]) {
+      expect(restantesDoCenario({ restantes: 2, tirados: 0, acrescentados }).erro).toBe(erro);
+    }
+  });
+});
+
+describe('chanceAteData', () => {
+  // Conta feita à mão: 5 cenários com durações [1, 2, 2, 3, 5] dias, começando amanhã (decisão 4 da H8).
+  // Hoje 01/12 e alvo 03/12 = 2 dias. Terminam em até 2 dias: 1, 2 e 2 → 3 de 5 = 60%.
+  const duracoes = [1, 2, 2, 3, 5];
+
+  it('é a porcentagem dos cenários que terminam até a data-alvo (exemplo feito à mão)', () => {
+    expect(chanceAteData({ duracoes, hoje: '2026-12-01', dataAlvo: '2026-12-03' }))
+      .toEqual({ erro: null, chance: 60 });
+  });
+
+  it('o dia da data-alvo conta: alvo 06/12 (5 dias) pega todos; alvo 02/12 (1 dia) pega 1 de 5', () => {
+    expect(chanceAteData({ duracoes, hoje: '2026-12-01', dataAlvo: '2026-12-06' }).chance).toBe(100);
+    expect(chanceAteData({ duracoes, hoje: '2026-12-01', dataAlvo: '2026-12-02' }).chance).toBe(20);
+  });
+
+  it('cenário que passou do teto nunca conta, nem com data-alvo muito longe', () => {
+    // teto 4: a duração 5 (= teto + 1) quer dizer "não terminou no teto"
+    expect(chanceAteData({ duracoes: [2, 5], hoje: '2026-12-01', dataAlvo: '2040-01-01', tetoDeDias: 4 }).chance)
+      .toBe(50);
+  });
+
+  it('a data-alvo precisa ser depois de hoje (a simulação começa amanhã)', () => {
+    const erro = 'Escolha uma data-alvo depois de hoje.';
+    expect(chanceAteData({ duracoes, hoje: '2026-12-01', dataAlvo: '2026-12-01' }).erro).toBe(erro);
+    expect(chanceAteData({ duracoes, hoje: '2026-12-01', dataAlvo: '2026-11-30' }).erro).toBe(erro);
+  });
+
+  it('sem data-alvo: pede a data', () => {
+    expect(chanceAteData({ duracoes, hoje: '2026-12-01', dataAlvo: '' }))
+      .toEqual({ erro: 'Escolha a data-alvo.', chance: null });
   });
 });

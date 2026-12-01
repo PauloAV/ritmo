@@ -239,6 +239,39 @@
             </details>
           </section>
 
+          <!-- História 9: simulador de cenários "E se…?" (contas em restantesDoCenario e chanceAteData, regras.js).
+               Nada daqui é gravado no banco: tirar e acrescentar cartões existe só na simulação. -->
+          <section class="painel e-se painel-largo" aria-labelledby="titulo-e-se">
+            <div class="topo-painel">
+              <h3 id="titulo-e-se">E se…?</h3>
+            </div>
+            <p class="resumo-apagado">Simule mudar o escopo ou a data-alvo. Nada aqui muda o board nem o histórico.</p>
+            <form id="form-e-se" class="formulario" novalidate>
+              <fieldset class="escolha-cartoes">
+                <legend>Tirar da simulação</legend>
+                <div id="cartoes-e-se"></div>
+              </fieldset>
+              <div class="formulario em-linha">
+                <label>Acrescentar cartões <input id="acrescentar-e-se" type="number" min="0" max="999" step="1" value="0"></label>
+                <label>Data-alvo <input id="alvo-e-se" type="date"></label>
+              </div>
+            </form>
+            <p id="aviso-e-se" class="aviso" role="status"></p>
+            <!-- Lado a lado: uma coluna para o cenário atual e outra para o simulado (critério 3). -->
+            <div class="tabela-rolavel">
+              <table id="tabela-e-se" class="tabela-e-se" aria-label="Cenário atual e cenário simulado, lado a lado"></table>
+            </div>
+            <details class="definicao">
+              <summary>Como é calculado</summary>
+              <p>
+                O cenário "E se…?" usa a mesma previsão de Monte Carlo do painel acima, com a mesma semente e o
+                mesmo histórico, mudando só quantos cartões faltam: os restantes, menos os tirados, mais os
+                acrescentados. A chance até a data-alvo é a porcentagem dos 10.000 cenários que terminam até
+                esse dia, arredondada para baixo. Nada é gravado: o board e o histórico continuam iguais.
+              </p>
+            </details>
+          </section>
+
           <!-- História 4: passagens do limite de WIP, para o Scrum Master -->
           <section class="painel passagens" aria-labelledby="titulo-passagens">
             <div class="topo-painel">

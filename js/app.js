@@ -6,6 +6,7 @@
 // História 6: Sprints (datas e cartões escolhidos) e o burndown de cada uma, em SVG feito à mão.
 // História 7: CFD do período das métricas (áreas empilhadas em SVG), com tabela e "Baixar CSV".
 // História 8: previsão de entrega por Monte Carlo (50%, 85% e 95%), com a semente do sorteio na tela.
+// História 9: "E se…?": tirar ou acrescentar cartões só na simulação e a chance até uma data-alvo.
 // Redesign: abas "Board" e "Métricas e previsão" e painéis (<dialog>) para o cartão, a coluna, o convite
 // e o cartão novo. Só a tela mudou: as regras (regras.js) e o banco são os mesmos.
 // Segurança: texto digitado pelo usuário entra na página só por textContent (nunca innerHTML),
@@ -22,6 +23,7 @@ import {
   cfd, cfdParaCsv,
   criarSorteio, throughputDiario, contarRestantes, preverEntrega, SIMULACOES_PADRAO, TETO_DE_DIAS,
   iniciaisDoNome,
+  cartoesRestantes, restantesDoCenario, chanceAteData,
 } from './regras.js';
 
 // Campos do board que as telas usam (o código de convite aparece no board, história 2).
@@ -408,6 +410,9 @@ async function abrirBoard(board) {
   cartoesDasSprints = [];
   limparCfd(); // o CFD do board anterior também não (história 7)
   limparPrevisao(); // nem a previsão (história 8)
+  tiradosESe = new Set(); // nem os cartões tirados do "E se…?" (história 9)
+  limparESe();
+  $('#cartoes-e-se').replaceChildren();
   $('#sprint-escolhida').replaceChildren();
   // desenharColunas desenha também a lista de membros (desenharMembros).
   await Promise.all([desenharColunas(), desenharPassagens(), carregarSprints()]);
@@ -534,6 +539,8 @@ async function desenharColunas() {
   desenharBurndown(); // e o burndown também acompanha cada movimento
   desenharCfd(); // e o CFD (história 7)
   desenharPrevisao(); // e a previsão de entrega (história 8)
+  desenharCartoesESe(cartoesRestantes(dadosDoFluxo)); // e o "E se…?" (história 9)
+  desenharESe();
   desenharMembros(membros.data, perfis.data);
   preencherResponsaveis(perfis.data);
   const quantidadeNa = (idColuna) => cartoes.data.filter((c) => c.coluna_id === idColuna).length;
@@ -1564,10 +1571,12 @@ sortearSemente(); // ao abrir a página
 $('#nova-semente').addEventListener('click', () => {
   sortearSemente();
   desenharPrevisao();
+  desenharESe(); // o "E se…?" usa a mesma semente (história 9)
 });
-$('#semente-previsao').addEventListener('change', desenharPrevisao);
-$('#metricas-de').addEventListener('change', desenharPrevisao);
-$('#metricas-ate').addEventListener('change', desenharPrevisao);
+for (const campo of ['#semente-previsao', '#metricas-de', '#metricas-ate']) {
+  $(campo).addEventListener('change', desenharPrevisao);
+  $(campo).addEventListener('change', desenharESe);
+}
 
 /** Apaga a previsão (ao trocar de board, com período inválido ou sem dados para prever). */
 function limparPrevisao(textoDoResumo = '', aviso = '') {
@@ -1592,8 +1601,8 @@ function desenharPrevisao() {
     limparPrevisao();
     return;
   }
-  const semente = Number($('#semente-previsao').value);
-  if ($('#semente-previsao').value.trim() === '' || !Number.isInteger(semente) || semente < 0) {
+  const semente = lerSemente(); // a mesma leitura vale para o "E se…?" (história 9)
+  if (semente === null) {
     limparPrevisao('A semente precisa ser um número inteiro, 0 ou maior.');
     return;
   }
@@ -1650,6 +1659,140 @@ function desenharPrevisao() {
   $('#destaque-previsao').textContent = !de85 ? '—'
     : de85.dias === null ? 'mais de 10 anos' : `até ${diaCurto(de85.dia)}`; // com o ano: pode virar o ano
   $('#destaque-previsao-nota').textContent = `85% de chance para os ${restantes} cartão(ões) que faltam`;
+}
+
+/** A semente da tela, ou null se o campo não tem um inteiro de 0 para cima. */
+function lerSemente() {
+  const texto = $('#semente-previsao').value.trim();
+  const semente = Number(texto);
+  return texto !== '' && Number.isInteger(semente) && semente >= 0 ? semente : null;
+}
+
+// ---------- Simulador "E se…?" (história 9) ----------
+// As contas estão em cartoesRestantes, restantesDoCenario, preverEntrega e chanceAteData (regras.js).
+// Aqui só lemos o formulário e desenhamos o cenário atual e o simulado lado a lado.
+// Nada é gravado no banco (critérios 1 e 4): "tirar" e "acrescentar" mudam só o número de
+// restantes que entra na simulação. O board e o histórico de movimentos continuam iguais.
+
+// Ids dos cartões marcados para tirar. Fica numa variável porque a lista de caixas é desenhada de novo
+// a cada movimento do board, e as marcas não podem se perder.
+let tiradosESe = new Set();
+
+/** Data-alvo inicial: hoje + 14 dias (decisão provisória, para o PO confirmar). */
+function alvoPadrao() {
+  const hoje = diaEmSaoPaulo(new Date().toISOString());
+  return new Date(Date.parse(`${hoje}T00:00:00Z`) + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+$('#alvo-e-se').value = alvoPadrao();
+// Caixas de marcar, "acrescentar" e data-alvo: qualquer mudança no formulário refaz a simulação.
+$('#form-e-se').addEventListener('change', desenharESe);
+$('#form-e-se').addEventListener('submit', (evento) => evento.preventDefault()); // Enter não recarrega
+
+/** Apaga o resultado do "E se…?" (ao trocar de board ou quando não dá para simular). */
+function limparESe(aviso = '') {
+  $('#aviso-e-se').textContent = aviso;
+  $('#tabela-e-se').replaceChildren();
+}
+
+/** Uma caixa de marcar para cada cartão restante, mantendo as marcas de antes. */
+function desenharCartoesESe(restantes) {
+  // Cartão que foi concluído (ou saiu do board) desde a última vez não pode continuar marcado.
+  const idsRestantes = new Set(restantes.map((c) => c.id));
+  tiradosESe = new Set([...tiradosESe].filter((id) => idsRestantes.has(id)));
+  if (restantes.length === 0) {
+    const nenhum = document.createElement('p');
+    nenhum.className = 'resumo-apagado';
+    nenhum.textContent = 'Nenhum cartão restante: tudo está em Concluído.';
+    $('#cartoes-e-se').replaceChildren(nenhum);
+    return;
+  }
+  $('#cartoes-e-se').replaceChildren(...restantes.map((cartao) => {
+    const rotulo = document.createElement('label');
+    const caixa = document.createElement('input');
+    caixa.type = 'checkbox';
+    caixa.checked = tiradosESe.has(cartao.id);
+    // Este evento roda antes do "change" do formulário (que refaz a conta), então a conta já vê a marca.
+    caixa.addEventListener('change', () => {
+      if (caixa.checked) tiradosESe.add(cartao.id);
+      else tiradosESe.delete(cartao.id);
+    });
+    const titulo = document.createElement('span');
+    titulo.textContent = cartao.titulo; // texto do usuário: só por textContent
+    rotulo.append(caixa, titulo);
+    return rotulo;
+  }));
+}
+
+/** Roda a previsão do cenário atual e do simulado, com a mesma semente, e mostra lado a lado. */
+function desenharESe() {
+  if (dadosDoFluxo.colunas.length === 0) { // o board ainda está carregando
+    limparESe();
+    return;
+  }
+  // A lista de caixas NÃO é redesenhada aqui: se fosse, a caixa que acabou de ser marcada sairia da
+  // página e o foco do teclado se perderia. Ela é desenhada quando os dados do board mudam.
+  const restantes = cartoesRestantes(dadosDoFluxo);
+
+  const de = $('#metricas-de').value;
+  const ate = $('#metricas-ate').value;
+  const erroNoPeriodo = validarPeriodo(de, ate);
+  if (erroNoPeriodo) {
+    limparESe(erroNoPeriodo);
+    return;
+  }
+  const semente = lerSemente();
+  if (semente === null) {
+    limparESe('A semente precisa ser um número inteiro, 0 ou maior.');
+    return;
+  }
+  const textoAcrescentar = $('#acrescentar-e-se').value.trim();
+  const cenario = restantesDoCenario({
+    restantes: restantes.length,
+    tirados: tiradosESe.size,
+    acrescentados: textoAcrescentar === '' ? Number.NaN : Number(textoAcrescentar),
+  });
+  if (cenario.erro) {
+    limparESe(cenario.erro);
+    return;
+  }
+
+  const hoje = diaEmSaoPaulo(new Date().toISOString());
+  const historico = throughputDiario({ ...dadosDoFluxo, de, ate, hoje }).map((d) => d.concluidos);
+  if (!historico.some((n) => n > 0)) {
+    limparESe('Nenhum cartão concluído no histórico: ainda não dá para simular.');
+    return;
+  }
+  // A MESMA semente nos dois cenários: a diferença entre as colunas vem só do escopo, não da sorte.
+  const prever = (quantos) => preverEntrega({
+    throughputDiario: historico, restantes: quantos, hoje, sortear: criarSorteio(semente),
+  });
+  const dataAlvo = $('#alvo-e-se').value;
+  const colunas = [restantes.length, cenario.restantes].map((quantos) => {
+    // Sem cartões restantes não há o que simular: já está tudo pronto.
+    if (quantos === 0) return { quantos, r: null, chance: { erro: null, chance: 100 } };
+    const r = prever(quantos);
+    return { quantos, r, chance: chanceAteData({ duracoes: r.duracoes, hoje, dataAlvo }) };
+  });
+
+  const erroDaData = colunas[0].chance.erro ?? colunas[1].chance.erro; // a data-alvo é a mesma nas duas
+  const avisos = [colunas.find((c) => c.r)?.r.aviso, erroDaData];
+  $('#aviso-e-se').textContent = avisos.filter(Boolean).join(' ');
+
+  const textoDaData = (r, chance) => {
+    if (r === null) return 'já concluído';
+    const p = r.previsoes.find((x) => x.chance === chance);
+    return p.dias === null ? 'mais de 10 anos' : diaCurto(p.dia);
+  };
+  // Arredonda para baixo: 99,6% aparece como 99%, para nunca prometer 100% sem ser 100%.
+  const textoDaChance = (c) => (c.chance.erro ? '—' : `${Math.floor(c.chance.chance)}%`);
+  const rotuloDaChance = dataAlvo && !erroDaData ? `Chance de terminar até ${diaCurto(dataAlvo)}` : 'Chance até a data-alvo';
+  $('#tabela-e-se').replaceChildren(
+    linhaDeTabela('th', ['', 'Atual', 'E se…?']),
+    linhaDeTabela('td', ['Cartões restantes', ...colunas.map((c) => String(c.quantos))]),
+    linhaDeTabela('td', [rotuloDaChance, ...colunas.map(textoDaChance)]),
+    ...[50, 85, 95].map((chance) => linhaDeTabela('td',
+      [`${chance}% de chance até`, ...colunas.map((c) => textoDaData(c.r, chance))])),
+  );
 }
 
 // ---------- Início ----------
