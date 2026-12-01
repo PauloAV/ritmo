@@ -3,197 +3,401 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- Cor da barra do navegador no celular: o mesmo roxo do cabeçalho. -->
+  <!-- Cor da barra do navegador no celular: o mesmo índigo do cabeçalho. -->
   <meta name="theme-color" content="#3b2f8f">
   <title>Ritmo</title>
+  <!-- Ícone da aba: o logo (três barras) em SVG escrito aqui mesmo, sem arquivo a mais.
+       Sem ele, o navegador pedia o /favicon.ico e recebia 404. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Crect width='18' height='18' rx='3' fill='%233b2f8f'/%3E%3Cg fill='%23fff'%3E%3Crect x='3' y='9' width='3' height='6'/%3E%3Crect x='7.5' y='3' width='3' height='12'/%3E%3Crect x='12' y='6' width='3' height='9'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header>
-    <div>
+  <header class="cabecalho">
+    <div class="marca">
+      <!-- Logo: três barras de alturas diferentes (o "ritmo" do fluxo). Decorativo: aria-hidden. -->
+      <svg class="logo" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <rect x="0" y="10" width="4" height="8" /><rect x="7" y="0" width="4" height="18" /><rect x="14" y="5" width="4" height="13" />
+      </svg>
       <h1>Ritmo</h1>
-      <p>Board Kanban que mede sozinho e prevê o futuro.</p>
     </div>
-    <button id="sair" type="button" hidden>Sair</button>
+    <p class="slogan">Board Kanban que mede sozinho e prevê o futuro.</p>
+    <button id="sair" type="button" class="botao-claro" hidden>Sair</button>
   </header>
 
   <main>
-    <!-- Mensagens de erro e avisos. aria-live faz o leitor de tela anunciar. -->
-    <p id="status" role="status" aria-live="polite"></p>
+    <!-- Mensagens de erro e avisos. aria-live faz o leitor de tela anunciar.
+         Com um painel aberto, a mensagem aparece dentro dele (mostrarMensagem, app.js). -->
+    <p id="status" class="status" role="status" aria-live="polite"></p>
 
     <!-- Tela 1: entrar ou criar conta -->
     <section id="tela-entrar" class="tela" hidden>
-      <!-- tabindex="-1": o título pode receber o foco pelo código ao trocar de tela (mostrarTela,
-           app.js), sem entrar na ordem do Tab. Assim o leitor de tela anuncia a tela nova. -->
-      <h2 id="titulo-entrar" tabindex="-1">Entrar</h2>
-      <form id="form-entrar" class="formulario" novalidate>
-        <label id="campo-nome" hidden>Seu nome
-          <input id="nome" type="text" autocomplete="name">
-        </label>
-        <label>E-mail
-          <input id="email" type="email" autocomplete="email" spellcheck="false" required>
-        </label>
-        <label>Senha
-          <input id="senha" type="password" autocomplete="current-password" required>
-        </label>
-        <button id="botao-entrar" type="submit">Entrar</button>
-      </form>
-      <button id="trocar-modo" type="button" class="link">Criar uma conta</button>
+      <div class="cartao-entrar">
+        <!-- tabindex="-1": o título pode receber o foco pelo código ao trocar de tela (mostrarTela,
+             app.js), sem entrar na ordem do Tab. Assim o leitor de tela anuncia a tela nova. -->
+        <h2 id="titulo-entrar" tabindex="-1">Entrar</h2>
+        <form id="form-entrar" class="formulario" novalidate>
+          <label id="campo-nome" hidden>Seu nome
+            <input id="nome" type="text" autocomplete="name">
+          </label>
+          <label>E-mail
+            <input id="email" type="email" autocomplete="email" spellcheck="false" required>
+          </label>
+          <label>Senha
+            <input id="senha" type="password" autocomplete="current-password" required>
+          </label>
+          <button id="botao-entrar" type="submit">Entrar</button>
+        </form>
+        <button id="trocar-modo" type="button" class="link">Criar uma conta</button>
+      </div>
     </section>
 
     <!-- Tela 2: meus boards -->
     <section id="tela-boards" class="tela" hidden>
       <h2 tabindex="-1">Meus boards</h2>
       <ul id="lista-boards" class="lista-boards"></ul>
-      <form id="form-board" class="formulario em-linha" novalidate>
-        <label>Nome do novo board
-          <input id="nome-board-novo" type="text" autocomplete="off">
-        </label>
-        <button type="submit">Criar board</button>
-      </form>
-      <!-- História 2: entrar no board de um colega pelo código de convite -->
-      <form id="form-convite" class="formulario em-linha" novalidate>
-        <label>Código de convite
-          <!-- Sem maxlength: quem cola o código com espaço junto (" ab12cd ") perderia o fim.
-               O tamanho é conferido por validarCodigoConvite (regras.js). -->
-          <input id="codigo-convite" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
-        </label>
-        <button type="submit">Entrar no board</button>
-      </form>
+      <div class="formularios-boards">
+        <form id="form-board" class="formulario em-linha caixa" novalidate>
+          <label>Nome do novo board
+            <input id="nome-board-novo" type="text" autocomplete="off">
+          </label>
+          <button type="submit">Criar board</button>
+        </form>
+        <!-- História 2: entrar no board de um colega pelo código de convite -->
+        <form id="form-convite" class="formulario em-linha caixa" novalidate>
+          <label>Código de convite
+            <!-- Sem maxlength: quem cola o código com espaço junto (" ab12cd ") perderia o fim.
+                 O tamanho é conferido por validarCodigoConvite (regras.js). -->
+            <input id="codigo-convite" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          </label>
+          <button type="submit">Entrar no board</button>
+        </form>
+      </div>
     </section>
 
-    <!-- Tela 3: o board com as colunas -->
+    <!-- Tela 3: o board, com duas abas: o quadro e as métricas -->
     <section id="tela-board" class="tela" hidden>
       <div class="topo-board">
-        <button id="voltar" type="button">← Meus boards</button>
-        <h2 id="nome-board" tabindex="-1"></h2>
+        <nav class="caminho" aria-label="Caminho">
+          <button id="voltar" type="button" class="link">Meus boards</button>
+          <span aria-hidden="true">/</span>
+          <h2 id="nome-board" tabindex="-1"></h2>
+        </nav>
+        <!-- História 2: o código de convite e os membros ficam no painel "Convidar". -->
+        <button id="abrir-convite" type="button" class="convidar">
+          <span id="avatares-membros" class="avatares" aria-hidden="true"></span>
+          Convidar
+        </button>
       </div>
-      <!-- História 2: código para convidar o time e quem já está no board -->
-      <div class="time-board">
-        <p>Código de convite: <strong id="codigo-board" class="codigo"></strong></p>
-        <p id="titulo-membros">Membros</p>
-        <ul id="lista-membros" class="lista-membros" aria-labelledby="titulo-membros"></ul>
+
+      <div class="barra-abas">
+        <!-- Abas: role="tab" + aria-selected (o leitor de tela diz "aba 1 de 2, selecionada").
+             As setas ← → trocam de aba (app.js, mostrarAba). -->
+        <div class="abas" role="tablist" aria-label="Seções do board">
+          <button id="aba-board" type="button" role="tab" aria-selected="true" aria-controls="secao-board">Board</button>
+          <button id="aba-metricas" type="button" role="tab" aria-selected="false" aria-controls="secao-metricas" tabindex="-1">Métricas e previsão</button>
+        </div>
+        <!-- História 3: o cartão novo entra na primeira coluna do board. -->
+        <button id="abrir-novo-cartao" type="button" class="primario">+ Novo cartão</button>
       </div>
-      <!-- História 3: o cartão novo entra na primeira coluna do board -->
-      <form id="form-cartao" class="formulario em-linha" novalidate>
-        <label>Novo cartão
-          <input id="titulo-cartao-novo" type="text" autocomplete="off">
-        </label>
+
+      <!-- Aba 1: o quadro -->
+      <div id="secao-board" role="tabpanel" aria-labelledby="aba-board">
+        <!-- No celular, um atalho para cada coluna (o quadro rola para o lado). -->
+        <nav id="chips-colunas" class="chips" aria-label="Ir para a coluna"></nav>
+        <div id="quadro" class="quadro"></div>
+      </div>
+
+      <!-- Aba 2: métricas e previsão -->
+      <div id="secao-metricas" class="metricas" role="tabpanel" aria-labelledby="aba-metricas" hidden>
+        <!-- O mesmo período vale para as métricas do fluxo, o CFD e a previsão (decisões do PO). -->
+        <div class="formulario em-linha periodo">
+          <label>De <input id="metricas-de" type="date"></label>
+          <label>Até <input id="metricas-ate" type="date"></label>
+        </div>
+
+        <!-- Os quatro números principais, em destaque. Os detalhes de cada um estão nos painéis abaixo. -->
+        <div class="destaques">
+          <section class="destaque principal" aria-labelledby="titulo-destaque-previsao">
+            <h3 id="titulo-destaque-previsao">Previsão de entrega</h3>
+            <p id="destaque-previsao" class="valor">—</p>
+            <p id="destaque-previsao-nota" class="nota"></p>
+          </section>
+          <section class="destaque" aria-labelledby="titulo-destaque-lead">
+            <h3 id="titulo-destaque-lead">Lead Time médio</h3>
+            <p id="destaque-lead" class="valor">—</p>
+            <p class="nota">da criação até o fim do fluxo</p>
+          </section>
+          <section class="destaque" aria-labelledby="titulo-destaque-cycle">
+            <h3 id="titulo-destaque-cycle">Cycle Time médio</h3>
+            <p id="destaque-cycle" class="valor">—</p>
+            <p class="nota">do início do fluxo até o fim</p>
+          </section>
+          <section class="destaque" aria-labelledby="titulo-destaque-throughput">
+            <h3 id="titulo-destaque-throughput">Throughput</h3>
+            <p id="destaque-throughput" class="valor">—</p>
+            <p class="nota">cartões concluídos por semana</p>
+          </section>
+        </div>
+
+        <div class="grade-paineis">
+          <!-- História 6: burndown da Sprint (contas em burndown, regras.js) -->
+          <section class="painel sprints" aria-labelledby="titulo-sprints">
+            <div class="topo-painel">
+              <h3 id="titulo-sprints">Burndown da Sprint</h3>
+              <label class="em-linha-curta">Sprint <select id="sprint-escolhida"></select></label>
+            </div>
+            <p id="resumo-burndown" class="resumo" aria-live="polite"></p>
+            <p id="aviso-sem-pontos" class="aviso" role="status"></p>
+            <div id="grafico-burndown"></div>
+            <details>
+              <summary>Ver a tabela dia a dia</summary>
+              <div class="tabela-rolavel">
+                <table id="tabela-burndown" aria-label="Pontos restantes por dia: ideal e real"></table>
+              </div>
+            </details>
+            <details>
+              <summary>+ Nova Sprint</summary>
+              <form id="form-sprint" class="formulario form-sprint" novalidate>
+                <div class="formulario em-linha">
+                  <label>Nome <input id="nome-sprint" type="text" autocomplete="off"></label>
+                  <label>Início <input id="inicio-sprint" type="date"></label>
+                  <label>Fim <input id="fim-sprint" type="date"></label>
+                </div>
+                <fieldset class="escolha-cartoes">
+                  <legend>Cartões da Sprint</legend>
+                  <div id="cartoes-para-sprint"></div>
+                </fieldset>
+                <button type="submit">Criar Sprint</button>
+              </form>
+            </details>
+            <details class="definicao">
+              <summary>Como é calculado</summary>
+              <p>
+                <strong>Real</strong>: pontos dos cartões da Sprint que não estavam em Concluído no fim de cada
+                dia (horário de São Paulo). Cartão que sai de Concluído volta a contar.
+                <strong>Ideal</strong>: linha reta do total de pontos, no primeiro dia, até zero, no último.
+                Vale a coluna marcada como fim do fluxo, mesmo que o time mude o nome dela.
+              </p>
+            </details>
+          </section>
+
+          <!-- História 7: diagrama de fluxo cumulativo, CFD (contas em cfd e cfdParaCsv, regras.js) -->
+          <section class="painel cfd" aria-labelledby="titulo-cfd">
+            <div class="topo-painel">
+              <h3 id="titulo-cfd">Fluxo cumulativo (CFD)</h3>
+              <button id="baixar-cfd" type="button" disabled>Baixar CSV</button>
+            </div>
+            <p id="resumo-cfd" class="resumo" aria-live="polite"></p>
+            <ul id="legenda-cfd" class="legenda-cfd"></ul>
+            <div id="grafico-cfd"></div>
+            <details>
+              <summary>Ver a tabela dia a dia</summary>
+              <div class="tabela-rolavel">
+                <table id="tabela-cfd" aria-label="Cartões em cada coluna no fim de cada dia"></table>
+              </div>
+            </details>
+            <details class="definicao">
+              <summary>Como é calculado</summary>
+              <p>
+                Para cada dia, quantos cartões havia em cada coluna no fim do dia (horário de São Paulo),
+                reconstruído a partir do histórico de movimentos. As faixas seguem a ordem das colunas do board:
+                a primeira em cima, a última embaixo. Coluna arquivada só aparece se teve cartão no período.
+                O período é o do topo da aba (De e Até); dias depois de hoje ficam de fora.
+              </p>
+            </details>
+          </section>
+
+          <!-- História 8: previsão de entrega por Monte Carlo (contas em throughputDiario e preverEntrega, regras.js) -->
+          <section class="painel previsao" aria-labelledby="titulo-previsao">
+            <div class="topo-painel">
+              <h3 id="titulo-previsao">Previsão de entrega (Monte Carlo)</h3>
+            </div>
+            <p id="resumo-previsao" class="resumo" aria-live="polite"></p>
+            <p id="aviso-previsao" class="aviso" role="status"></p>
+            <!-- Uma barra por chance (50%, 85%, 95%): o comprimento é proporcional aos dias. -->
+            <ol id="barras-previsao" class="barras-previsao"></ol>
+            <div class="formulario em-linha">
+              <label>Semente do sorteio <input id="semente-previsao" type="number" min="0" step="1"></label>
+              <button id="nova-semente" type="button">Sortear outra semente</button>
+            </div>
+            <details>
+              <summary>Ver a tabela</summary>
+              <div class="tabela-rolavel">
+                <table id="tabela-previsao" aria-label="Datas com 50%, 85% e 95% de chance de terminar"></table>
+              </div>
+            </details>
+            <details class="definicao">
+              <summary>Como é calculado</summary>
+              <p>
+                Simula 10.000 cenários. Em cada um, cada dia a partir de amanhã recebe o throughput (cartões
+                concluídos) de um dia sorteado do histórico, até acabarem os cartões restantes (os que não estão
+                em Concluído). "85% de chance" é a data em que pelo menos 85% dos cenários já terminaram.
+                O histórico é o período do topo da aba (De e Até), a partir do primeiro movimento do
+                board e até hoje, com todos os dias corridos. A mesma semente dá sempre o mesmo resultado.
+                Vale a coluna marcada como fim do fluxo, mesmo que o time mude o nome dela.
+              </p>
+            </details>
+          </section>
+
+          <!-- História 4: passagens do limite de WIP, para o Scrum Master -->
+          <section class="painel passagens" aria-labelledby="titulo-passagens">
+            <div class="topo-painel">
+              <h3 id="titulo-passagens">Passagens do limite de WIP</h3>
+            </div>
+            <p class="resumo-apagado">Para o Scrum Master levar à Retrospectiva.</p>
+            <ul id="lista-passagens" class="lista-passagens"></ul>
+          </section>
+
+          <!-- História 5: Lead Time, Cycle Time e Throughput (contas em metricasDoFluxo, regras.js) -->
+          <section class="painel painel-largo" aria-labelledby="titulo-metricas">
+            <div class="topo-painel">
+              <h3 id="titulo-metricas">Lead Time, Cycle Time e Throughput</h3>
+            </div>
+            <p id="resumo-metricas" class="resumo" aria-live="polite"></p>
+            <details>
+              <summary>Ver o valor de cada cartão</summary>
+              <div class="tabela-rolavel">
+                <table id="tabela-metricas" aria-label="Lead Time e Cycle Time de cada cartão concluído"></table>
+              </div>
+            </details>
+            <details>
+              <summary>Ver o throughput de cada semana</summary>
+              <div class="tabela-rolavel">
+                <table id="tabela-throughput" aria-label="Throughput por semana"></table>
+              </div>
+            </details>
+            <details class="definicao">
+              <summary>Como é calculado</summary>
+              <p>
+                <strong>Lead Time</strong>: da criação do cartão até a entrada em Concluído.
+                <strong>Cycle Time</strong>: da primeira entrada em Em andamento até Concluído.
+                <strong>Throughput</strong>: cartões concluídos por semana.
+                Entram os cartões concluídos no período. Valem as colunas marcadas como início e fim do fluxo,
+                mesmo que o time mude o nome delas.
+              </p>
+            </details>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ---------- Painéis (abrem por cima da página) ----------
+       <dialog> com showModal(): o foco fica preso dentro do painel, a tecla Esc fecha e o resto da
+       página fica inerte. No computador o painel abre do lado direito; no celular, de baixo para cima.
+       Os botões com data-fechar fecham o painel em que estão (app.js). -->
+
+  <!-- Painel do cartão (história 3): mover para qualquer coluna, desfazer e histórico. -->
+  <dialog id="painel-cartao" class="painel-lateral" aria-labelledby="painel-cartao-titulo">
+    <div class="topo-lateral">
+      <div>
+        <p id="painel-cartao-coluna" class="coluna-atual"></p>
+        <h2 id="painel-cartao-titulo"></h2>
+      </div>
+      <button type="button" class="icone" data-fechar aria-label="Fechar o painel">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+      </button>
+    </div>
+    <p class="erro-painel" role="alert"></p>
+    <dl id="painel-cartao-dados" class="dados-cartao"></dl>
+    <section aria-labelledby="titulo-mover-para">
+      <h3 id="titulo-mover-para">Mover para</h3>
+      <div id="painel-cartao-destinos" class="destinos"></div>
+    </section>
+    <button id="painel-cartao-desfazer" type="button" class="desfazer"></button>
+    <section aria-labelledby="titulo-historico">
+      <h3 id="titulo-historico">Histórico</h3>
+      <ol id="painel-cartao-historico" class="historico"></ol>
+      <p class="resumo-apagado">O histórico não pode ser editado nem apagado. Desfazer grava um movimento novo.</p>
+    </section>
+  </dialog>
+
+  <!-- Painel da coluna (histórias 1 e 4): nome, limite de WIP, política, posição e excluir. -->
+  <dialog id="painel-coluna" class="painel-lateral" aria-labelledby="painel-coluna-titulo">
+    <div class="topo-lateral">
+      <h2 id="painel-coluna-titulo"></h2>
+      <button type="button" class="icone" data-fechar aria-label="Fechar o painel">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+      </button>
+    </div>
+    <p class="erro-painel" role="alert"></p>
+    <form id="form-painel-coluna" class="formulario" novalidate>
+      <label>Nome
+        <input id="coluna-nome" type="text" autocomplete="off">
+      </label>
+      <label>Limite de WIP (vazio = sem limite)
+        <input id="coluna-wip" type="text" inputmode="numeric" autocomplete="off">
+      </label>
+      <label>Política de entrada (vazio = sem política)
+        <textarea id="coluna-politica" rows="3" placeholder="Ex.: Só entra com critério de aceite claro…"></textarea>
+      </label>
+      <div class="botoes-painel">
+        <button type="button" data-fechar>Cancelar</button>
+        <button type="submit">Salvar</button>
+      </div>
+    </form>
+    <div class="posicao-coluna">
+      <span>Posição no board</span>
+      <button id="coluna-esquerda" type="button" class="icone-texto">←</button>
+      <button id="coluna-direita" type="button" class="icone-texto">→</button>
+    </div>
+    <div class="zona-excluir">
+      <button id="coluna-excluir" type="button" class="perigo">Excluir coluna</button>
+      <p id="coluna-motivo" class="resumo-apagado"></p>
+    </div>
+  </dialog>
+
+  <!-- Painel do convite (história 2): código para passar ao colega e quem já está no board. -->
+  <dialog id="painel-convite" class="painel-lateral" aria-labelledby="painel-convite-titulo">
+    <div class="topo-lateral">
+      <h2 id="painel-convite-titulo">Convidar para o board</h2>
+      <button type="button" class="icone" data-fechar aria-label="Fechar o painel">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+      </button>
+    </div>
+    <p class="resumo-apagado">Passe o código para o colega. Ele entra em Meus boards › Código de convite.</p>
+    <div class="caixa-codigo">
+      <strong id="codigo-board" class="codigo"></strong>
+      <button id="copiar-codigo" type="button" class="primario">Copiar código</button>
+    </div>
+    <p id="copiado" class="resumo-apagado" role="status"></p>
+    <section aria-labelledby="titulo-membros">
+      <h3 id="titulo-membros">Membros</h3>
+      <ul id="lista-membros" class="lista-membros"></ul>
+    </section>
+  </dialog>
+
+  <!-- Painel do cartão novo (história 3). -->
+  <dialog id="painel-novo-cartao" class="painel-lateral" aria-labelledby="painel-novo-titulo">
+    <div class="topo-lateral">
+      <h2 id="painel-novo-titulo">Novo cartão</h2>
+      <button type="button" class="icone" data-fechar aria-label="Fechar o painel">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+      </button>
+    </div>
+    <p id="novo-cartao-onde" class="resumo-apagado"></p>
+    <p class="erro-painel" role="alert"></p>
+    <form id="form-cartao" class="formulario" novalidate>
+      <label>Título
+        <input id="titulo-cartao-novo" type="text" autocomplete="off">
+      </label>
+      <div class="dois-campos">
         <label>Pontos (opcional)
-          <input id="pontos-cartao-novo" type="text" inputmode="numeric" size="4">
+          <input id="pontos-cartao-novo" type="text" inputmode="numeric" autocomplete="off">
         </label>
         <label>Responsável
           <select id="responsavel-novo"><option value="">Ninguém</option></select>
         </label>
+      </div>
+      <div class="botoes-painel">
+        <button type="button" data-fechar>Cancelar</button>
         <button type="submit">Criar cartão</button>
-      </form>
-      <div id="quadro" class="quadro"></div>
-      <form id="form-coluna" class="formulario em-linha" novalidate>
-        <label>Nova coluna
-          <input id="nome-coluna-nova" type="text" autocomplete="off">
-        </label>
-        <button type="submit">Adicionar coluna</button>
-      </form>
-      <!-- História 5: Lead Time, Cycle Time e Throughput (contas em metricasDoFluxo, regras.js) -->
-      <section class="metricas" aria-labelledby="titulo-metricas">
-        <h3 id="titulo-metricas">Métricas do fluxo</h3>
-        <p class="definicoes">
-          <strong>Lead Time</strong>: da criação do cartão até a entrada em Concluído.
-          <strong>Cycle Time</strong>: da primeira entrada em Em andamento até Concluído.
-          <strong>Throughput</strong>: cartões concluídos por semana.
-          Entram os cartões concluídos no período. Valem as colunas marcadas como início e fim do fluxo,
-          mesmo que o time mude o nome delas.
-        </p>
-        <div class="formulario em-linha">
-          <label>De <input id="metricas-de" type="date"></label>
-          <label>Até <input id="metricas-ate" type="date"></label>
-        </div>
-        <p id="resumo-metricas" class="resumo-metricas" aria-live="polite"></p>
-        <div class="tabela-rolavel">
-          <table id="tabela-metricas" aria-label="Lead Time e Cycle Time de cada cartão concluído"></table>
-        </div>
-        <div class="tabela-rolavel">
-          <table id="tabela-throughput" aria-label="Throughput por semana"></table>
-        </div>
-      </section>
-      <!-- História 6: burndown da Sprint (contas em burndown, regras.js) -->
-      <section class="metricas sprints" aria-labelledby="titulo-sprints">
-        <h3 id="titulo-sprints">Burndown da Sprint</h3>
-        <p class="definicoes">
-          <strong>Real</strong>: pontos dos cartões da Sprint que não estavam em Concluído no fim de cada
-          dia (horário de São Paulo). Cartão que sai de Concluído volta a contar.
-          <strong>Ideal</strong>: linha reta do total de pontos, no primeiro dia, até zero, no último.
-          Vale a coluna marcada como fim do fluxo, mesmo que o time mude o nome dela.
-        </p>
-        <form id="form-sprint" class="formulario form-sprint" novalidate>
-          <div class="formulario em-linha">
-            <label>Nova Sprint <input id="nome-sprint" type="text" autocomplete="off"></label>
-            <label>Início <input id="inicio-sprint" type="date"></label>
-            <label>Fim <input id="fim-sprint" type="date"></label>
-          </div>
-          <fieldset class="escolha-cartoes">
-            <legend>Cartões da Sprint</legend>
-            <div id="cartoes-para-sprint"></div>
-          </fieldset>
-          <button type="submit">Criar Sprint</button>
-        </form>
-        <div class="formulario em-linha">
-          <label>Sprint <select id="sprint-escolhida"></select></label>
-        </div>
-        <p id="resumo-burndown" class="resumo-metricas" aria-live="polite"></p>
-        <p id="aviso-sem-pontos" class="aviso-pontos" role="status"></p>
-        <div id="grafico-burndown"></div>
-        <div class="tabela-rolavel">
-          <table id="tabela-burndown" aria-label="Pontos restantes por dia: ideal e real"></table>
-        </div>
-      </section>
-      <!-- História 7: diagrama de fluxo cumulativo, CFD (contas em cfd e cfdParaCsv, regras.js) -->
-      <section class="metricas cfd" aria-labelledby="titulo-cfd">
-        <h3 id="titulo-cfd">Fluxo cumulativo (CFD)</h3>
-        <p class="definicoes">
-          Para cada dia, quantos cartões havia em cada coluna no fim do dia (horário de São Paulo),
-          reconstruído a partir do histórico de movimentos. As faixas seguem a ordem das colunas do board:
-          a primeira em cima, a última embaixo. Coluna arquivada só aparece se teve cartão no período.
-          O período é o mesmo das Métricas do fluxo (De e Até, acima); dias depois de hoje ficam de fora.
-        </p>
-        <p id="resumo-cfd" class="resumo-metricas" aria-live="polite"></p>
-        <ul id="legenda-cfd" class="legenda-cfd"></ul>
-        <div id="grafico-cfd"></div>
-        <button id="baixar-cfd" type="button" disabled>Baixar CSV</button>
-        <div class="tabela-rolavel">
-          <table id="tabela-cfd" aria-label="Cartões em cada coluna no fim de cada dia"></table>
-        </div>
-      </section>
-      <!-- História 8: previsão de entrega por Monte Carlo (contas em throughputDiario e preverEntrega, regras.js) -->
-      <section class="metricas previsao" aria-labelledby="titulo-previsao">
-        <h3 id="titulo-previsao">Previsão de entrega (Monte Carlo)</h3>
-        <p class="definicoes">
-          Simula 10.000 cenários. Em cada um, cada dia a partir de amanhã recebe o throughput (cartões
-          concluídos) de um dia sorteado do histórico, até acabarem os cartões restantes (os que não estão
-          em Concluído). "85% de chance" é a data em que pelo menos 85% dos cenários já terminaram.
-          O histórico é o período das Métricas do fluxo (De e Até, acima), a partir do primeiro movimento do
-          board e até hoje, com todos os dias corridos. A mesma semente dá sempre o mesmo resultado.
-          Vale a coluna marcada como fim do fluxo, mesmo que o time mude o nome dela.
-        </p>
-        <div class="formulario em-linha">
-          <label>Semente do sorteio <input id="semente-previsao" type="number" min="0" step="1"></label>
-          <button id="nova-semente" type="button">Sortear outra semente</button>
-        </div>
-        <p id="resumo-previsao" class="resumo-metricas" aria-live="polite"></p>
-        <p id="aviso-previsao" class="aviso-pontos" role="status"></p>
-        <div class="tabela-rolavel">
-          <table id="tabela-previsao" aria-label="Datas com 50%, 85% e 95% de chance de terminar"></table>
-        </div>
-      </section>
-      <section class="passagens" aria-labelledby="titulo-passagens">
-        <h3 id="titulo-passagens">Passagens do limite de WIP (para o Scrum Master)</h3>
-        <ul id="lista-passagens" class="lista-passagens"></ul>
-      </section>
-    </section>
-  </main>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Caixa de diálogo usada no lugar do prompt() e do confirm() do navegador (função perguntar,
-       app.js): renomear coluna, WIP e política, justificativa de WIP e excluir coluna.
+       app.js): nova coluna, justificativa de WIP e excluir coluna.
        O erro aparece dentro da caixa, junto do campo, e a caixa só fecha quando o valor está certo. -->
   <dialog id="dialogo" aria-labelledby="dialogo-titulo">
     <form id="dialogo-form" class="formulario" novalidate>
@@ -201,7 +405,7 @@
       <p id="dialogo-texto"></p>
       <div id="dialogo-campos" class="dialogo-campos"></div>
       <p id="dialogo-erro" class="dialogo-erro" role="alert"></p>
-      <div class="dialogo-botoes">
+      <div class="botoes-painel">
         <button id="dialogo-cancelar" type="button">Cancelar</button>
         <button id="dialogo-ok" type="submit">OK</button>
       </div>

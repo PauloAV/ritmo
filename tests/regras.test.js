@@ -12,6 +12,7 @@ import {
   validarSprint, diasDaSprint, burndown,
   cfd, cfdParaCsv,
   criarSorteio, throughputDiario, contarRestantes, preverEntrega, TETO_DE_DIAS,
+  iniciaisDoNome,
 } from '../js/regras.js';
 
 // Dados fictícios: nada de nome, e-mail ou dado real nos testes.
@@ -1121,5 +1122,26 @@ describe('preverEntrega', () => {
       .toBe('Nenhum cartão concluído no histórico: ainda não dá para prever.');
     expect(preverEntrega({ throughputDiario: [1, 2], restantes: 0, hoje: '2026-11-26', sortear }).erro)
       .toBe('Não há cartões restantes: tudo já está concluído.');
+  });
+});
+
+// ---------- Redesign: avatar do responsável (iniciais) ----------
+describe('iniciaisDoNome', () => {
+  it('usa a primeira letra do primeiro e do último nome, em maiúscula', () => {
+    expect(iniciaisDoNome('Ana Teste')).toBe('AT');
+    expect(iniciaisDoNome('bia de souza teste')).toBe('BT');
+  });
+
+  it('nome de uma palavra só: a primeira letra', () => {
+    expect(iniciaisDoNome('Caio')).toBe('C');
+  });
+
+  it('ignora espaços sobrando e aceita acento', () => {
+    expect(iniciaisDoNome('  Élia   Úrsula  ')).toBe('ÉÚ');
+  });
+
+  it('nome vazio ou sem nome: "?"', () => {
+    expect(iniciaisDoNome('   ')).toBe('?');
+    expect(iniciaisDoNome(undefined)).toBe('?');
   });
 });

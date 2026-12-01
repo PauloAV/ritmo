@@ -653,3 +653,39 @@ Conta `teste<número>h8@teste.com` (Ana Teste) e boards "Board H8 Teste" e "Boar
 ### Pendências
 1. **Paulo:** conferir o teto no PR #29, aprovar e mesclar.
 2. **Depois do merge:** conferir a previsão no Pages. Um board novo não chega ao teto (só tem 1 dia de histórico); o caso do teto está nos testes do Vitest.
+
+---
+
+## 01/12/2026 · Kauan · Sprint 3 · redesign visual (PR empilhado no #29)
+
+### O que foi feito
+1. **Redesign de todo o visual**, seguindo o modelo do canvas "Ritmo – Redesign visual". Branch `redesign-visual`, criada a partir da `historia-8-monte-carlo`, porque o modelo também redesenha a previsão da H8.
+   - `css/style.css` reescrito, com as cores em variáveis no `:root`. Cada coluna tem a cor da faixa dela no CFD.
+   - Abas "Board" e "Métricas e previsão".
+   - Painéis `<dialog>`: cartão (mover para, desfazer, histórico), coluna (nome, WIP e política, posição, excluir), convite e cartão novo.
+   - No celular: chips das colunas, gaveta de baixo para cima e botão fixo "+ Novo cartão".
+   - `iniciaisDoNome` com TDD (127 testes). **Banco e métricas sem mudança, sem migração.**
+2. **Teste no navegador (headless, Chrome), no projeto do time, em 1280 e 390 px:** 18/18 nas duas larguras e nenhum erro no console. O 404 do `favicon.ico` acabou: o ícone agora está no `index.html`.
+3. **Skills usadas:**
+   - `web-design-guidelines`: 7 ajustes (movimento reduzido, `overscroll-behavior`, área segura, foco automático só com mouse e outros);
+   - `revisar-dod`: trocou o `innerHTML` do ícone pelo `elementoSvg`;
+   - `registro-ia`.
+
+### Para saber explicar na defesa
+- Os painéis são `<dialog>` com `showModal()`: o navegador prende o foco dentro, fecha com Esc e deixa o fundo inerte. Ao fechar, o foco volta para o botão que abriu, procurado pelo `data-foco`, porque o quadro é redesenhado depois de cada ação.
+- Com um painel aberto, o `mostrarMensagem` escreve o erro dentro dele (`.erro-painel`); sem painel, no topo.
+- "Renomear" e "WIP e política" viraram um formulário só. O `update` grava `nome`, `limite_wip` e `politica` juntos, colunas que o `grant update` do `schema.sql` já libera.
+- A justificativa de WIP continua na caixa `perguntar()` (decisão do PO no #27), que abre por cima do painel do cartão.
+
+### Decisões para o PO (Paulo) confirmar no PR
+1. Os botões ← → saíram do cartão. Ficou a seta →, para a próxima coluna, e o "Mover para" do painel leva a qualquer coluna.
+2. As tabelas e as definições das métricas ficam em `<details>` (recolhidas), dentro de cada painel.
+3. A aba aberta não vai para a URL.
+
+### Dados fictícios criados (no Supabase do time)
+Contas `teste<número>rd@teste.com` (Ana Teste), board "Board Redesign Teste" e cartões A a D. Podem ser apagados (os movimentos não saem, por regra).
+
+### Pendências
+1. **Ordem de merge: #29 (H8) → PR do redesign.** Depois do merge do #29, o GitHub troca a base do PR para a `main`.
+2. **Paulo:** revisar o PR do redesign e confirmar as 3 decisões acima.
+3. Depois do merge, conferir no Pages, inclusive no celular de verdade.
