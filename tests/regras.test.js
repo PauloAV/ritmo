@@ -14,6 +14,7 @@ import {
   criarSorteio, throughputDiario, contarRestantes, preverEntrega, TETO_DE_DIAS,
   iniciaisDoNome,
   cartoesRestantes, restantesDoCenario, chanceAteData,
+  percentil, situacaoDaIdade, envelhecimento, cartoesEmRisco,
 } from '../js/regras.js';
 
 // Dados fictícios: nada de nome, e-mail ou dado real nos testes.
@@ -1207,5 +1208,105 @@ describe('chanceAteData', () => {
   it('sem data-alvo: pede a data', () => {
     expect(chanceAteData({ duracoes, hoje: '2026-12-01', dataAlvo: '' }))
       .toEqual({ erro: 'Escolha a data-alvo.', chance: null });
+  });
+});
+
+// ---------- História 10: cartão envelhecendo ----------
+describe('percentil', () => {
+  it('P85 de [4, 1, 10, 3, 2]: em ordem [1, 2, 3, 4, 10], posição ⌈0,85 × 5⌉ = ⌈4,25⌉ = 5 → 10', () => {
+    expect(percentil([4, 1, 10, 3, 2], 85)).toBe(10);
+  });
+
+  it('P85 de 1 a 20: posição 0,85 × 20 = 17 exata → 17; P50 de [5] → 5', () => {
+    expect(percentil(Array.from({ length: 20 }, (_, i) => i + 1), 85)).toBe(17);
+    expect(percentil([5], 50)).toBe(5);
+  });
+
+  it('não muda a lista recebida e devolve null sem valores', () => {
+    const valores = [3, 1, 2];
+    percentil(valores, 85);
+    expect(valores).toEqual([3, 1, 2]);
+    expect(percentil([], 85)).toBeNull();
+  });
+});
+
+describe('situacaoDaIdade', () => {
+  // Limite 10 dias: 70% = 7 dias.
+  it('abaixo de 70% do limite: normal; de 70% até o limite: atencao; acima: risco', () => {
+    expect(situacaoDaIdade(6.9, 10)).toBe('normal');
+    expect(situacaoDaIdade(7, 10)).toBe('atencao'); // "a partir de 70%": 7 já é amarelo
+    expect(situacaoDaIdade(10, 10)).toBe('atencao'); // no limite ainda é amarelo
+    expect(situacaoDaIdade(10.01, 10)).toBe('risco'); // "acima dele": vermelho
+  });
+
+  it('70% de 3 dias = 2,1 dias: 2,1 já é amarelo (sem erro de arredondamento do 0,7)', () => {
+    expect(situacaoDaIdade(2.1, 3)).toBe('atencao');
+  });
+
+  it('sem limite (nenhum concluído ainda): sem situação', () => {
+    expect(situacaoDaIdade(5, null)).toBeNull();
+  });
+});
+
+describe('envelhecimento e cartoesEmRisco', () => {
+  // Board fictício. "Fazendo" é o início do fluxo; "Pronto", o fim. Agora: 01/12, 12h UTC.
+  const colunas = [
+    { id: 'c-backlog', papel: null },
+    { id: 'c-fazendo', papel: 'inicio' },
+    { id: 'c-revisao', papel: null },
+    { id: 'c-pronto', papel: 'fim' },
+  ];
+  const agora = '2026-12-01T12:00:00Z';
+  let proximoId = 1;
+  const mov = (cartao, de, para, movido_em) => ({ id: proximoId++, cartao_id: cartao, de_coluna_id: de, para_coluna_id: para, movido_em });
+  const movimentos = [];
+  // Concluídos com Cycle Time de 1, 2, 3, 4 e 10 dias: P85 = 10 dias (conta do teste do percentil).
+  for (const [id, dias] of [['A', 1], ['B', 2], ['C', 3], ['D', 4], ['E', 10]]) {
+    movimentos.push(mov(id, null, 'c-backlog', '2026-11-01T10:00:00Z'));
+    movimentos.push(mov(id, 'c-backlog', 'c-fazendo', '2026-11-01T12:00:00Z'));
+    movimentos.push(mov(id, 'c-fazendo', 'c-pronto', `2026-11-${String(1 + dias).padStart(2, '0')}T12:00:00Z`));
+  }
+  // Em andamento: a idade conta desde a PRIMEIRA entrada em "Fazendo".
+  movimentos.push(mov('F', null, 'c-backlog', '2026-11-28T12:00:00Z'));
+  movimentos.push(mov('F', 'c-backlog', 'c-fazendo', '2026-11-29T12:00:00Z')); // 2 dias: normal
+  movimentos.push(mov('G', null, 'c-backlog', '2026-11-20T12:00:00Z'));
+  movimentos.push(mov('G', 'c-backlog', 'c-fazendo', '2026-11-24T12:00:00Z')); // 7 dias = 70%: amarelo
+  movimentos.push(mov('H', null, 'c-backlog', '2026-11-20T12:00:00Z'));
+  movimentos.push(mov('H', 'c-backlog', 'c-fazendo', '2026-11-21T12:00:00Z')); // 10 dias = limite: amarelo
+  movimentos.push(mov('I', null, 'c-backlog', '2026-11-19T12:00:00Z'));
+  movimentos.push(mov('I', 'c-backlog', 'c-fazendo', '2026-11-20T12:00:00Z')); // 1ª entrada: 11 dias
+  movimentos.push(mov('I', 'c-fazendo', 'c-backlog', '2026-11-22T12:00:00Z')); // voltou...
+  movimentos.push(mov('I', 'c-backlog', 'c-fazendo', '2026-11-25T12:00:00Z')); // ...e entrou de novo
+  movimentos.push(mov('I', 'c-fazendo', 'c-revisao', '2026-11-27T12:00:00Z')); // em revisão: continua contando
+  movimentos.push(mov('J', null, 'c-backlog', '2026-11-01T12:00:00Z')); // nunca começou: não envelhece
+  const cartoes = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'].map((id) => ({ id, titulo: `Cartão ${id}` }));
+  const dados = { cartoes, movimentos, colunas, agora };
+
+  it('limite = P85 do Cycle Time dos concluídos; só envelhece quem já começou e não está no fim', () => {
+    const r = envelhecimento(dados);
+    expect(r.limite).toBe(10);
+    expect(r.cartoes).toEqual([
+      { id: 'F', titulo: 'Cartão F', idade: 2, situacao: 'normal' },
+      { id: 'G', titulo: 'Cartão G', idade: 7, situacao: 'atencao' },
+      { id: 'H', titulo: 'Cartão H', idade: 10, situacao: 'atencao' },
+      { id: 'I', titulo: 'Cartão I', idade: 11, situacao: 'risco' }, // desde a 1ª entrada (20/11)
+    ]);
+  });
+
+  it('em risco: vermelhos primeiro, depois os amarelos, o mais velho antes', () => {
+    expect(cartoesEmRisco(envelhecimento(dados).cartoes).map((c) => c.id)).toEqual(['I', 'H', 'G']);
+  });
+
+  it('coluna renomeada não muda nada: vale o papel, não o nome', () => {
+    const renomeadas = colunas.map((c) => ({ ...c, nome: `Outro nome ${c.id}` }));
+    expect(envelhecimento({ ...dados, colunas: renomeadas }).limite).toBe(10);
+  });
+
+  it('sem nenhum concluído: limite null, nenhuma cor e ninguém em risco', () => {
+    const semConcluidos = movimentos.filter((m) => !['A', 'B', 'C', 'D', 'E'].includes(m.cartao_id));
+    const r = envelhecimento({ ...dados, movimentos: semConcluidos });
+    expect(r.limite).toBeNull();
+    expect(r.cartoes.every((c) => c.situacao === null)).toBe(true);
+    expect(cartoesEmRisco(r.cartoes)).toEqual([]);
   });
 });

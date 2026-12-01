@@ -7,6 +7,7 @@
 // História 7: CFD do período das métricas (áreas empilhadas em SVG), com tabela e "Baixar CSV".
 // História 8: previsão de entrega por Monte Carlo (50%, 85% e 95%), com a semente do sorteio na tela.
 // História 9: "E se…?": tirar ou acrescentar cartões só na simulação e a chance até uma data-alvo.
+// História 10: cartão envelhecendo: idade e cor no cartão e a lista "Cartões em risco" no topo do quadro.
 // Redesign: abas "Board" e "Métricas e previsão" e painéis (<dialog>) para o cartão, a coluna, o convite
 // e o cartão novo. Só a tela mudou: as regras (regras.js) e o banco são os mesmos.
 // Segurança: texto digitado pelo usuário entra na página só por textContent (nunca innerHTML),
@@ -24,6 +25,7 @@ import {
   criarSorteio, throughputDiario, contarRestantes, preverEntrega, SIMULACOES_PADRAO, TETO_DE_DIAS,
   iniciaisDoNome,
   cartoesRestantes, restantesDoCenario, chanceAteData,
+  envelhecimento, cartoesEmRisco,
 } from './regras.js';
 
 // Campos do board que as telas usam (o código de convite aparece no board, história 2).
@@ -413,6 +415,10 @@ async function abrirBoard(board) {
   tiradosESe = new Set(); // nem os cartões tirados do "E se…?" (história 9)
   limparESe();
   $('#cartoes-e-se').replaceChildren();
+  idadesDosCartoes = new Map(); // nem as idades e a lista de risco (história 10)
+  $('#lista-risco').replaceChildren();
+  $('#resumo-risco').textContent = '';
+  $('#titulo-risco').textContent = 'Cartões em risco';
   $('#sprint-escolhida').replaceChildren();
   // desenharColunas desenha também a lista de membros (desenharMembros).
   await Promise.all([desenharColunas(), desenharPassagens(), carregarSprints()]);
@@ -544,6 +550,12 @@ async function desenharColunas() {
   desenharMembros(membros.data, perfis.data);
   preencherResponsaveis(perfis.data);
   const quantidadeNa = (idColuna) => cartoes.data.filter((c) => c.coluna_id === idColuna).length;
+
+  // História 10: idade de cada cartão em andamento (usada no desenharCartao) e a lista do topo.
+  // O "agora" é o relógio do navegador: a regra recebe por parâmetro, e nos testes ele é fixo.
+  const envelhecendo = envelhecimento({ ...dadosDoFluxo, agora: new Date().toISOString() });
+  idadesDosCartoes = new Map(envelhecendo.cartoes.map((c) => [c.id, c]));
+  desenharRisco(envelhecendo);
 
   const quadro = $('#quadro');
   const chips = $('#chips-colunas');
@@ -706,6 +718,13 @@ function desenharCartao(cartao, todasAsColunas, perfis) {
     lido.textContent = `Responsável: ${nome}`;
     info.append(criarAvatar(nome), lido);
   }
+  // Idade (história 10): só no cartão que já entrou no início e não está no fim. O texto diz a idade
+  // e a situação; a cor do cartão (amarelo ou vermelho, style.css) só reforça.
+  const idade = idadesDosCartoes.get(cartao.id);
+  if (idade) {
+    if (idade.situacao === 'atencao' || idade.situacao === 'risco') item.classList.add(idade.situacao);
+    info.append(criarSeloIdade(idade));
+  }
   if (info.childElementCount > 0) abrir.append(info);
 
   // Botão em vez de arrastar: funciona no celular e no teclado. As outras colunas ficam no painel.
@@ -720,6 +739,50 @@ function desenharCartao(cartao, todasAsColunas, perfis) {
   return item;
 }
 
+// ---------- Cartão envelhecendo (história 10) ----------
+// As contas estão em envelhecimento, situacaoDaIdade e cartoesEmRisco (regras.js), com a definição
+// e o exemplo feito à mão. Aqui só desenhamos. Nada é gravado: a idade sai do histórico de movimentos.
+
+// Idade e situação de cada cartão em andamento (id → {idade, situacao}), do último desenho do quadro.
+let idadesDosCartoes = new Map();
+
+const TEXTO_DA_SITUACAO = { atencao: 'atenção', risco: 'acima do normal' };
+
+/** Selo "3,5 dias" no cartão, com a situação escrita quando é amarelo ou vermelho. */
+function criarSeloIdade({ idade, situacao }) {
+  const selo = document.createElement('span');
+  selo.className = situacao ? `selo-idade ${situacao}` : 'selo-idade';
+  const extra = TEXTO_DA_SITUACAO[situacao];
+  selo.textContent = `${formatarDias(idade)} dias${extra ? ` · ${extra}` : ''}`;
+  selo.title = 'Dias desde a primeira entrada no início do fluxo';
+  return selo;
+}
+
+/** A faixa do topo do quadro: o limite normal e os cartões em risco (vermelhos primeiro). */
+function desenharRisco({ limite, cartoes }) {
+  const emRisco = cartoesEmRisco(cartoes);
+  $('#titulo-risco').textContent = `Cartões em risco (${emRisco.length})`;
+  $('#resumo-risco').textContent = limite === null
+    ? 'O limite normal aparece depois do primeiro cartão concluído: ele vem do Cycle Time do time.'
+    : `Normal: até ${formatarDias(limite)} dias (85% dos cartões do time ficam prontos nesse tempo). `
+      + `Amarelo a partir de ${formatarDias(limite * 0.7)} dias; vermelho acima de ${formatarDias(limite)}.`;
+  $('#lista-risco').replaceChildren(...emRisco.map((c) => {
+    const item = document.createElement('li');
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = `cartao-risco ${c.situacao}`;
+    botao.dataset.foco = `risco-${c.id}`; // ao fechar o painel, o foco volta para cá
+    const titulo = document.createElement('span');
+    titulo.textContent = c.titulo; // texto do usuário: só por textContent
+    const quanto = document.createElement('strong');
+    quanto.textContent = `${formatarDias(c.idade)} dias · ${TEXTO_DA_SITUACAO[c.situacao]}`;
+    botao.append(titulo, quanto);
+    botao.addEventListener('click', () => abrirPainelCartao(c.id, `risco-${c.id}`));
+    item.append(botao);
+    return item;
+  }));
+}
+
 /** Nome do responsável do cartão (ou um aviso, se o perfil não veio). */
 function nomeDoResponsavel(cartao, perfis) {
   return perfis.find((p) => p.id === cartao.responsavel_id)?.nome ?? 'Membro sem nome';
@@ -730,9 +793,9 @@ function nomeDoResponsavel(cartao, perfis) {
 
 let cartaoAberto = null; // id do cartão que está no painel
 
-function abrirPainelCartao(idCartao) {
+function abrirPainelCartao(idCartao, foco = `cartao-${idCartao}`) {
   cartaoAberto = idCartao;
-  focoAoFechar = `[data-foco="cartao-${idCartao}"]`;
+  focoAoFechar = `[data-foco="${foco}"]`; // a lista de risco (história 10) pede para voltar para ela
   desenharPainelCartao();
   abrirPainel('painel-cartao');
 }

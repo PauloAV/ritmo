@@ -251,6 +251,39 @@ input, select, textarea {
 }
 .cartao .avancar { width: 36px; min-height: 100%; border-radius: 0; border-left: 1px solid #f0eef6; }
 
+/* Cartão envelhecendo (história 10): amarelo a partir de 70% do limite normal e vermelho acima dele.
+   A idade e a situação estão escritas no selo; a cor do cartão só reforça. */
+.cartao.atencao { background: #fff8e6; border-color: #e3b341; box-shadow: inset 4px 0 0 #e3b341; }
+.cartao.risco { background: #fdeceb; border-color: var(--perigo); box-shadow: inset 4px 0 0 var(--perigo); }
+.cartao.atencao .abrir-cartao:hover:not(:disabled), .cartao.risco .abrir-cartao:hover:not(:disabled) { background: rgba(255, 255, 255, .5); }
+.selo-idade {
+  border-radius: 4px; padding: 0 .35rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  background: var(--raia); color: var(--apagado);
+}
+.selo-idade.atencao { background: var(--aviso-fundo); color: var(--aviso-texto); }
+.selo-idade.risco { background: var(--perigo); color: var(--branco); }
+
+/* "Cartões em risco" (história 10), no topo do quadro. */
+.faixa-risco {
+  background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio-grande);
+  padding: .6rem .9rem; margin-bottom: .75rem;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem;
+}
+.faixa-risco h3 { margin: 0; font-size: .95rem; }
+.faixa-risco .resumo-apagado { margin: 0; font-size: .8rem; }
+.lista-risco { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; flex-basis: 100%; }
+.lista-risco:empty { display: none; }
+.cartao-risco {
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 36px;
+  border-radius: 999px; padding: .2rem .75rem; font-size: .8rem; text-align: left;
+}
+.cartao-risco span { overflow-wrap: anywhere; }
+.cartao-risco.atencao { background: var(--aviso-fundo); border-color: #e3b341; color: var(--aviso-texto); }
+.cartao-risco.risco { background: var(--perigo); border-color: var(--perigo); color: var(--branco); }
+/* O hover geral dos botões (fundo lilás claro) apagaria o texto branco: aqui só escurece um pouco. */
+.cartao-risco.atencao:hover:not(:disabled) { background: #f8e3b0; }
+.cartao-risco.risco:hover:not(:disabled) { background: #8f1c13; }
+
 /* "+ Adicionar coluna": a última "coluna" do quadro, tracejada. */
 .nova-coluna {
   min-height: 120px; border: 2px dashed var(--linha-campo); border-radius: var(--raio-grande);
