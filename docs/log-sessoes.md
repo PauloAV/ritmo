@@ -740,3 +740,27 @@ Contas `teste<número>h9@teste.com` e `teste<número>h10@teste.com` (Ana Teste),
    - revisar os PRs da H9 e da H10 e confirmar as 6 decisões provisórias.
 3. **A Sprint 3 termina hoje (01/12).** Métricas da Sprint 3 (`/metricas-sprint`), Review e Retrospectiva.
 4. Depois dos merges: conferir a H8, o redesign, a H9 e a H10 no Pages, inclusive no celular de verdade.
+
+---
+
+## 01/12/2026 (noite, depois da Sprint 3) · Kauan · ajustes visuais (branch `ajustes-visuais`)
+
+### O que foi feito
+1. **Bug em Métricas:** ao abrir "Ver a tabela" do CFD (uma linha por dia), o painel esticava a linha da grade inteira e deixava um buraco embaixo do vizinho. Agora:
+   - a tabela aberta mostra cerca de 10 linhas e rola, com o cabeçalho fixo;
+   - os dois painéis de cada linha têm a mesma altura;
+   - "Passagens do limite de WIP" foi para logo depois da Previsão, e a Previsão não fica mais sozinha na linha (efeito colateral do "E se…?" da H9, que ocupa a largura toda);
+   - sem Sprint, o "+ Nova Sprint" já aparece aberto.
+2. **Meus boards:** cada board mostra cartões, membros, em andamento e concluídos (`resumoDoBoard`, com TDD; 151 testes). Também ganhou subtítulo, formulários lado a lado com uma frase de ajuda e um aviso quando não há board.
+3. **Entrar:** duas colunas no computador (o que o Ritmo faz e o formulário). No celular, só a frase de chamada.
+4. **Banco sem mudança.** Regressão no navegador: H9 14/14 e H10 15/15.
+
+### Para saber explicar na defesa
+- "Em andamento" no resumo = cartões nas colunas da posição do início até **antes** do fim. Uma coluna criada depois de Concluído não conta.
+- As 3 buscas novas de Meus boards são só de leitura e saem juntas (`Promise.all`). Se alguma falhar, a lista aparece só com os nomes.
+
+### Pendências
+1. **Kauan:** enviar a branch e abrir o PR.
+2. Ainda das sessões anteriores:
+   - as métricas da Sprint 3 (a coleta foi interrompida);
+   - a revisão do Paulo nos PRs #29 a #32.
