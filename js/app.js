@@ -27,12 +27,34 @@ import {
   cartoesRestantes, restantesDoCenario, chanceAteData,
   envelhecimento, cartoesEmRisco,
   resumoDoBoard,
+  CHAVE_TEMA,
 } from './regras.js';
 
 // Campos do board que as telas usam (o código de convite aparece no board, história 2).
 const CAMPOS_BOARD = 'id, nome, codigo_convite';
 
 const $ = (seletor) => document.querySelector(seletor);
+
+// ---------- Tema escuro ----------
+// O tema da abertura já foi escolhido pelo script do <head> (index.html), com a regra temaInicial.
+// Aqui fica só o botão: troca o tema, salva a escolha e atualiza o aria-pressed.
+
+/** Cor da barra do navegador no celular: a mesma do cabeçalho de cada tema. */
+const COR_DA_BARRA = { claro: '#3b2f8f', escuro: '#000000' };
+
+function aplicarTema(tema) {
+  document.documentElement.dataset.tema = tema;
+  $('#trocar-tema').setAttribute('aria-pressed', String(tema === 'escuro'));
+  $('meta[name="theme-color"]').content = COR_DA_BARRA[tema];
+}
+
+$('#trocar-tema').addEventListener('click', () => {
+  const novo = document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro';
+  aplicarTema(novo);
+  try { localStorage.setItem(CHAVE_TEMA, novo); } catch { /* sem localStorage: vale só até fechar a página */ }
+});
+
+aplicarTema(document.documentElement.dataset.tema || 'claro');
 
 // ---------- Utilidades ----------
 
@@ -1647,10 +1669,10 @@ function graficoCfd(r) {
     if (r.dias.some((d) => d.quantidades[c] > 0)) { // coluna vazia o período todo não tem área
       const ida = xs.map((px, i) => `${px},${y(valoresNosXs(topo)[i])}`);           // topo, da esquerda para a direita
       const volta = xs.map((px, i) => `${px},${y(valoresNosXs(base)[i])}`).reverse(); // base, de volta
-      // Contorno branco de 2 px: separa uma faixa da outra.
+      // Contorno de 2 px na cor do fundo do gráfico (classe faixa-cfd, no CSS): separa uma faixa da
+      // outra, no tema claro e no escuro.
       svg.append(elementoSvg('polygon', {
-        points: [...ida, ...volta].join(' '), fill: corDaFaixa(c), stroke: '#fff', 'stroke-width': 2,
-        'stroke-linejoin': 'round',
+        points: [...ida, ...volta].join(' '), fill: corDaFaixa(c), class: 'faixa-cfd',
       }));
     }
     base = topo;

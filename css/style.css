@@ -17,11 +17,59 @@
   --perigo: #b42318;         /* erro e WIP passado */
   --aviso-fundo: #fdf0d2;    /* WIP no limite */
   --aviso-texto: #8a5a00;
+  --superficie: #fff;        /* fundo de cartões, painéis, campos e gráficos */
+  --fundo-cabecalho: #3b2f8f;
+  --marca-texto: #3b2f8f;    /* índigo usado como texto, link e contorno de foco */
+  --perigo-texto: #b42318;   /* vermelho usado como texto (mensagem de erro) */
+  --hover-icone: #3b2f8f1a;  /* os 2 últimos dígitos são a transparência */
+  --superficie-hover: #faf9fd;
+  --linha-suave: #f0eef6;
+  --atencao-fundo: #fff8e6;  /* cartão envelhecendo (H10) */
+  --risco-fundo: #fdeceb;
+  --hover-tingido: #ffffff80;
+  --aviso-fundo-hover: #f8e3b0;
+  --linha-real: #5b4bc4;     /* linha real do burndown */
   --raio: 6px;
   --raio-grande: 10px;
   --sombra-cartao: 0 1px 2px rgba(29, 27, 46, .06);
   --sombra-painel: 0 1px 2px rgba(29, 27, 46, .04), 0 8px 24px rgba(29, 27, 46, .06);
 }
+
+/* Tema escuro (botão "Tema escuro" no cabeçalho; app.js põe data-tema="escuro" no <html>).
+   Só troca o valor das mesmas variáveis: o resto do arquivo não muda. Um teste confere que
+   toda cor do :root também está aqui. Contraste do texto conferido (mínimo 4,5:1), sobre a
+   superfície: tinta 15,3:1, apoio 7,6:1, índigo de texto 8,7:1 e vermelho de texto 7,9:1. */
+:root[data-tema="escuro"] {
+  color-scheme: dark;        /* barras de rolagem e controles do navegador também no escuro */
+  --marca: #5b4bc4;          /* um pouco mais claro: o branco em cima continua com 6,5:1 */
+  --marca-escura: #6d5ed6;   /* no escuro, o hover clareia */
+  --marca-clara: #2b2650;
+  --tinta: #ecebf3;
+  --apagado: #a9a6b8;
+  --linha: #34323f;
+  --linha-campo: #75718a;    /* borda de campo: 3,9:1, para o campo aparecer (mínimo 3:1) */
+  --borda-cartao: #2e2c38;
+  --raia: #1c1b23;
+  --fundo: #0b0b0f;          /* quase preto: o preto puro com texto branco cansa a vista */
+  --branco: #fff;            /* texto sobre cor (botão índigo, selo vermelho) continua branco */
+  --perigo: #b42318;
+  --aviso-fundo: #3d300a;
+  --aviso-texto: #f2c14e;
+  --superficie: #16151c;
+  --fundo-cabecalho: #000;
+  --marca-texto: #b3a9ff;
+  --perigo-texto: #ff8a80;
+  --hover-icone: #ffffff14;
+  --superficie-hover: #1e1d26;
+  --linha-suave: #2a2833;
+  --atencao-fundo: #2a2310;
+  --risco-fundo: #2e1512;
+  --hover-tingido: #ffffff0d;
+  --aviso-fundo-hover: #4d3d10;
+  --linha-real: #9d92f5;
+}
+/* O cabeçalho preto precisa de uma linha para se separar do fundo quase preto. */
+:root[data-tema="escuro"] .cabecalho { border-bottom: 1px solid var(--linha); }
 
 * { box-sizing: border-box; }
 
@@ -45,7 +93,7 @@ h2, h3 { letter-spacing: -0.01em; }
 
 /* ---------- Cabeçalho ---------- */
 .cabecalho {
-  background: var(--marca);
+  background: var(--fundo-cabecalho);
   color: var(--branco);
   padding: 0 1.5rem;
   min-height: 56px;
@@ -60,19 +108,22 @@ h2, h3 { letter-spacing: -0.01em; }
 .slogan { margin: 0; font-size: .875rem; opacity: .8; flex: 1; }
 /* Dentro do board, o caminho "Meus boards / nome" já diz onde a pessoa está: o slogan sai. */
 body[data-tela="tela-board"] .slogan { visibility: hidden; }
-#sair { margin-left: auto; }
+/* O botão de tema vai para a direita; o Sair (quando aparece) fica logo depois dele. */
+#trocar-tema { margin-left: auto; }
+/* Ligado: o botão fica preenchido, além do aria-pressed para o leitor de tela. */
+#trocar-tema[aria-pressed="true"] { background: rgba(255, 255, 255, .16); }
 
 /* ---------- Foco do teclado ----------
    :focus-visible só aparece quando a pessoa navega pelo teclado (Tab), não no clique do mouse.
    No cabeçalho índigo, o contorno é branco; o índigo sumiria no fundo. */
-:focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--marca-texto); outline-offset: 2px; }
 .cabecalho :focus-visible { outline-color: var(--branco); }
 /* Os títulos recebem foco pelo código ao trocar de tela (mostrarTela, app.js). Eles não são
    clicáveis, então não precisam de contorno. */
 h2[tabindex="-1"]:focus { outline: none; }
 
 main { padding: 1rem 1.5rem 2.5rem; }
-.status { min-height: 1.5em; margin: 0 0 .5rem; color: var(--perigo); font-weight: 600; }
+.status { min-height: 1.5em; margin: 0 0 .5rem; color: var(--perigo-texto); font-weight: 600; }
 .status:empty { margin: 0; min-height: 0; } /* sem mensagem, não ocupa espaço (continua na página para o aria-live) */
 
 /* ---------- Botões ----------
@@ -85,7 +136,7 @@ button {
   padding: 0 .75rem;
   border: 1px solid var(--linha);
   border-radius: var(--raio);
-  background: var(--branco);
+  background: var(--superficie);
   color: var(--tinta);
   cursor: pointer;
   touch-action: manipulation; /* no celular, o toque não espera o "toque duplo para zoom" */
@@ -98,12 +149,12 @@ button[type="submit"], button.primario {
 }
 /* Sem esta linha, o hover geral (fundo claro) deixava o texto branco do botão índigo quase invisível. */
 button[type="submit"]:hover:not(:disabled), button.primario:hover:not(:disabled) { background: var(--marca-escura); }
-button.perigo { color: var(--perigo); }
+button.perigo { color: var(--perigo-texto); }
 button.link {
-  border: none; background: none; color: var(--marca); text-decoration: underline;
+  border: none; background: none; color: var(--marca-texto); text-decoration: underline;
   padding: 0; min-height: 0;
 }
-button.link:hover:not(:disabled) { background: none; color: var(--marca-escura); }
+button.link:hover:not(:disabled) { background: none; color: var(--marca-texto); text-decoration-thickness: 2px; }
 /* Botão claro sobre o índigo (Sair, Convidar): contorno branco. */
 .botao-claro, .convidar { background: transparent; border-color: rgba(255, 255, 255, .55); color: var(--branco); }
 /* Botão só com ícone (fechar, ⋯ da coluna, → do cartão). aria-label diz o que ele faz. */
@@ -111,7 +162,7 @@ button.icone {
   width: 36px; min-height: 36px; padding: 0; border: none; background: transparent; color: var(--apagado);
   display: inline-flex; align-items: center; justify-content: center;
 }
-button.icone:hover:not(:disabled) { background: rgba(59, 47, 143, .1); color: var(--tinta); }
+button.icone:hover:not(:disabled) { background: var(--hover-icone); color: var(--tinta); }
 button.icone svg { stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 button.icone svg circle { fill: currentColor; stroke: none; }
 /* Enquanto uma ação está em andamento (app.js, função acao), os botões ficam apagados. */
@@ -124,7 +175,7 @@ body[aria-busy="true"] { cursor: progress; }
 input, select, textarea {
   font: inherit;
   color: var(--tinta);
-  background: var(--branco);
+  background: var(--superficie);
   min-height: 38px;
   padding: .45rem .6rem;
   border: 1px solid var(--linha-campo);
@@ -133,7 +184,7 @@ input, select, textarea {
 .formulario.em-linha { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1rem; max-width: none; }
 .formulario.em-linha button { min-height: 38px; }
 .caixa {
-  background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio-grande); padding: 1rem;
+  background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio-grande); padding: 1rem;
 }
 .caixa label { flex: 1 1 200px; }
 
@@ -146,7 +197,7 @@ input, select, textarea {
 .cartao-entrar {
   position: relative; overflow: hidden;
   width: 100%; max-width: 380px;
-  background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio-grande);
+  background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio-grande);
   padding: 2.25rem 1.75rem 1.5rem; box-shadow: var(--sombra-painel);
   text-align: center;
 }
@@ -183,7 +234,7 @@ input, select, textarea {
   border: 1px solid var(--linha); border-top: 4px solid var(--marca); border-radius: var(--raio-grande);
   box-shadow: var(--sombra-cartao);
 }
-.azulejo-board:hover:not(:disabled) { background: var(--branco); border-color: var(--marca); }
+.azulejo-board:hover:not(:disabled) { background: var(--superficie); border-color: var(--marca); }
 .nome-board {
   font-size: 1.05rem; font-weight: 700; margin-bottom: .15rem;
   overflow-wrap: anywhere; /* um nome longo sem espaço quebra a linha em vez de passar da tela */
@@ -214,10 +265,10 @@ input, select, textarea {
 .convidar {
   display: inline-flex; align-items: center; gap: .5rem;
   border-radius: 999px; padding: 0 .85rem 0 .35rem;
-  border-color: var(--linha); background: var(--branco); color: var(--tinta);
+  border-color: var(--linha); background: var(--superficie); color: var(--tinta);
 }
 .avatares { display: inline-flex; }
-.avatares .avatar { border: 2px solid var(--branco); }
+.avatares .avatar { border: 2px solid var(--superficie); }
 .avatares .avatar + .avatar { margin-left: -8px; }
 
 .barra-abas {
@@ -230,7 +281,7 @@ input, select, textarea {
   font-size: .95rem; color: var(--apagado); border-bottom: 3px solid transparent;
 }
 .abas [role="tab"]:hover:not(:disabled) { background: none; color: var(--tinta); }
-.abas [role="tab"][aria-selected="true"] { color: var(--tinta); font-weight: 600; border-bottom-color: var(--marca); }
+.abas [role="tab"][aria-selected="true"] { color: var(--tinta); font-weight: 600; border-bottom-color: var(--marca-texto); }
 #abrir-novo-cartao { margin-bottom: .5rem; }
 
 /* ---------- Quadro: colunas lado a lado ----------
@@ -260,7 +311,7 @@ input, select, textarea {
 /* Selo de WIP ("2/2"): a cor reforça o número; o número continua sendo a informação. */
 .selo-wip {
   padding: 1px .5rem; border-radius: 999px; font-size: .75rem; font-weight: 600;
-  background: var(--branco); color: var(--apagado); font-variant-numeric: tabular-nums;
+  background: var(--superficie); color: var(--apagado); font-variant-numeric: tabular-nums;
 }
 .selo-wip.cheia { background: var(--aviso-fundo); color: var(--aviso-texto); } /* chegou no limite */
 .selo-wip.acima { background: var(--perigo); color: var(--branco); }           /* passou (com justificativa) */
@@ -272,29 +323,29 @@ input, select, textarea {
 /* Cartões (história 3): o cartão abre o painel; a seta manda para a próxima coluna. */
 .cartoes { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
 .cartao {
-  display: flex; background: var(--branco); border: 1px solid var(--borda-cartao);
+  display: flex; background: var(--superficie); border: 1px solid var(--borda-cartao);
   border-radius: 8px; box-shadow: var(--sombra-cartao); overflow: hidden;
 }
 .abrir-cartao {
   flex: 1; min-width: 0; text-align: left; border: none; border-radius: 0; background: transparent;
   padding: .55rem .25rem .5rem .65rem; display: flex; flex-direction: column; gap: .4rem; min-height: 44px;
 }
-.abrir-cartao:hover:not(:disabled) { background: #faf9fd; }
+.abrir-cartao:hover:not(:disabled) { background: var(--superficie-hover); }
 .titulo-cartao { font-size: .875rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .info-cartao { display: flex; align-items: center; gap: .4rem; font-size: .75rem; color: var(--apagado); }
 .pontos { background: var(--raia); border-radius: 4px; padding: 0 .35rem; font-weight: 600; color: var(--tinta); }
 .avatar {
   width: 22px; height: 22px; border-radius: 50%; flex: none;
-  background: var(--marca-clara); color: var(--marca);
+  background: var(--marca-clara); color: var(--marca-texto);
   font-size: .625rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
 }
-.cartao .avancar { width: 36px; min-height: 100%; border-radius: 0; border-left: 1px solid #f0eef6; }
+.cartao .avancar { width: 36px; min-height: 100%; border-radius: 0; border-left: 1px solid var(--linha-suave); }
 
 /* Cartão envelhecendo (história 10): amarelo a partir de 70% do limite normal e vermelho acima dele.
    A idade e a situação estão escritas no selo; a cor do cartão só reforça. */
-.cartao.atencao { background: #fff8e6; border-color: #e3b341; box-shadow: inset 4px 0 0 #e3b341; }
-.cartao.risco { background: #fdeceb; border-color: var(--perigo); box-shadow: inset 4px 0 0 var(--perigo); }
-.cartao.atencao .abrir-cartao:hover:not(:disabled), .cartao.risco .abrir-cartao:hover:not(:disabled) { background: rgba(255, 255, 255, .5); }
+.cartao.atencao { background: var(--atencao-fundo); border-color: #e3b341; box-shadow: inset 4px 0 0 #e3b341; }
+.cartao.risco { background: var(--risco-fundo); border-color: var(--perigo); box-shadow: inset 4px 0 0 var(--perigo); }
+.cartao.atencao .abrir-cartao:hover:not(:disabled), .cartao.risco .abrir-cartao:hover:not(:disabled) { background: var(--hover-tingido); }
 .selo-idade {
   border-radius: 4px; padding: 0 .35rem; font-weight: 600; font-variant-numeric: tabular-nums;
   background: var(--raia); color: var(--apagado);
@@ -304,7 +355,7 @@ input, select, textarea {
 
 /* "Cartões em risco" (história 10), no topo do quadro. */
 .faixa-risco {
-  background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio-grande);
+  background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio-grande);
   padding: .6rem .9rem; margin-bottom: .75rem;
   display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem;
 }
@@ -320,7 +371,7 @@ input, select, textarea {
 .cartao-risco.atencao { background: var(--aviso-fundo); border-color: #e3b341; color: var(--aviso-texto); }
 .cartao-risco.risco { background: var(--perigo); border-color: var(--perigo); color: var(--branco); }
 /* O hover geral dos botões (fundo lilás claro) apagaria o texto branco: aqui só escurece um pouco. */
-.cartao-risco.atencao:hover:not(:disabled) { background: #f8e3b0; }
+.cartao-risco.atencao:hover:not(:disabled) { background: var(--aviso-fundo-hover); }
 .cartao-risco.risco:hover:not(:disabled) { background: #8f1c13; }
 
 /* "+ Adicionar coluna": a última "coluna" do quadro, tracejada. */
@@ -337,7 +388,7 @@ input, select, textarea {
 .painel-lateral {
   margin: 0 0 0 auto; height: 100%; max-height: none;
   width: min(420px, 100%); border: none; padding: 1.25rem 1.5rem 1.5rem;
-  background: var(--branco); color: inherit; box-shadow: -12px 0 40px rgba(29, 27, 46, .18);
+  background: var(--superficie); color: inherit; box-shadow: -12px 0 40px rgba(29, 27, 46, .18);
   overflow-y: auto;
   overscroll-behavior: contain; /* rolar até o fim do painel não rola a página de trás */
 }
@@ -350,7 +401,7 @@ input, select, textarea {
 .topo-lateral > :first-child { flex: 1; min-width: 0; }
 .coluna-atual { margin: 0; display: flex; align-items: center; gap: .4rem; font-size: .8rem; color: var(--apagado); }
 .amostra { width: 10px; height: 10px; border-radius: 3px; flex: none; }
-.erro-painel { margin: 0; color: var(--perigo); font-weight: 600; }
+.erro-painel { margin: 0; color: var(--perigo-texto); font-weight: 600; }
 .erro-painel:empty { display: none; }
 .botoes-painel { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
 .resumo-apagado { margin: 0; font-size: .8rem; color: var(--apagado); }
@@ -388,7 +439,7 @@ input, select, textarea {
 }
 .codigo {
   flex: 1; font-family: ui-monospace, Consolas, monospace; font-size: 1.75rem;
-  letter-spacing: .15em; color: var(--marca);
+  letter-spacing: .15em; color: var(--marca-texto);
 }
 .lista-membros { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; font-size: .875rem; }
 .lista-membros li { display: flex; align-items: center; gap: .6rem; overflow-wrap: anywhere; }
@@ -408,7 +459,7 @@ input, select, textarea {
 #dialogo h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
 #dialogo-texto { margin: 0; white-space: pre-line; overflow-wrap: anywhere; } /* \n vira quebra de linha */
 #dialogo textarea, .painel-lateral textarea { min-height: 4.5rem; resize: vertical; }
-.dialogo-erro { margin: 0; color: var(--perigo); font-weight: 600; }
+.dialogo-erro { margin: 0; color: var(--perigo-texto); font-weight: 600; }
 .dialogo-erro:empty { display: none; }
 /* A caixa abre dentro de uma acao() (app.js), que apaga e desliga todos os botões da página.
    Os botões da caixa precisam continuar funcionando, senão não daria para confirmar nem cancelar. */
@@ -421,7 +472,7 @@ body[aria-busy="true"] #dialogo { cursor: auto; }
   display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem; margin-bottom: 1rem;
 }
 .destaque {
-  background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio-grande);
+  background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio-grande);
   padding: 1rem 1.25rem;
 }
 .destaque h3 { margin: 0; font-size: .875rem; font-weight: 500; color: var(--apagado); }
@@ -435,7 +486,7 @@ body[aria-busy="true"] #dialogo { cursor: auto; }
    align-content: start). Antes era start, e o painel menor deixava um buraco embaixo dele. */
 .grade-paineis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
 .painel {
-  background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio-grande);
+  background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio-grande);
   padding: 1.1rem 1.25rem; display: grid; align-content: start; gap: .6rem; min-width: 0;
 }
 .painel-largo { grid-column: 1 / -1; }
@@ -446,7 +497,7 @@ body[aria-busy="true"] #dialogo { cursor: auto; }
 .resumo:empty, .aviso:empty { display: none; }
 .aviso { margin: 0; color: var(--aviso-texto); font-weight: 600; font-size: .875rem; }
 .painel details { font-size: .875rem; }
-.painel summary { cursor: pointer; color: var(--marca); font-weight: 500; min-height: 28px; }
+.painel summary { cursor: pointer; color: var(--marca-texto); font-weight: 500; min-height: 28px; }
 .definicao p { color: var(--apagado); max-width: 75ch; }
 .tabela-rolavel { overflow-x: auto; margin-top: .5rem; } /* no celular, a tabela rola para o lado */
 /* Tabela aberta em "Ver a tabela": no máximo ~10 linhas à vista; o resto rola dentro do painel,
@@ -454,7 +505,7 @@ body[aria-busy="true"] #dialogo { cursor: auto; }
    linha da grade inteira, e a aba parecia quebrada. */
 details .tabela-rolavel { max-height: 20rem; overflow-y: auto; overscroll-behavior: contain; }
 details .tabela-rolavel th { position: sticky; top: 0; z-index: 1; }
-.metricas table { border-collapse: collapse; background: var(--branco); font-size: .85rem; }
+.metricas table { border-collapse: collapse; background: var(--superficie); font-size: .85rem; }
 .metricas th, .metricas td { border: 1px solid var(--linha); padding: .3rem .6rem; text-align: left; }
 .metricas th { background: var(--fundo); }
 #tabela-metricas td:nth-child(n+5) { text-align: right; font-variant-numeric: tabular-nums; }
@@ -469,14 +520,15 @@ details .tabela-rolavel th { position: sticky; top: 0; z-index: 1; }
 .escolha-cartoes input { min-height: 0; }
 .form-sprint button[type="submit"] { justify-self: start; }
 .sprints td:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
-/* Cores do gráfico conferidas com o validador de paleta: real #5b4bc4, ideal #6e7781 (tracejado). */
-.grafico { display: block; width: 100%; height: auto; background: var(--branco); }
+/* Cores do gráfico conferidas com o validador de paleta: real #5b4bc4 (no escuro, #9d92f5), ideal #6e7781 (tracejado). */
+.grafico { display: block; width: 100%; height: auto; background: var(--superficie); }
 .grafico .grade { stroke: var(--raia); stroke-width: 1; }
 .grafico .eixo { font-size: 12px; fill: var(--apagado); }
 .grafico .legenda { font-size: 12px; fill: var(--tinta); }
 .grafico .linha-ideal { fill: none; stroke: #6e7781; stroke-width: 2; stroke-dasharray: 6 4; }
-.grafico .linha-real { fill: none; stroke: #5b4bc4; stroke-width: 2.5; }
-.grafico .ponto-real { fill: #5b4bc4; stroke: var(--branco); stroke-width: 2; }
+.grafico .linha-real { fill: none; stroke: var(--linha-real); stroke-width: 2.5; }
+.grafico .faixa-cfd { stroke: var(--superficie); stroke-width: 2; stroke-linejoin: round; }
+.grafico .ponto-real { fill: var(--linha-real); stroke: var(--superficie); stroke-width: 2; }
 .grafico .alvo { fill: transparent; } /* área maior que o ponto, para o hover (dica com o valor) */
 
 /* CFD (história 7). As cores das faixas estão em CORES_CFD (app.js). */
