@@ -37,7 +37,7 @@ describe('COLUNAS_PADRAO', () => {
       .toEqual(['inicio:Em andamento', 'fim:Concluído']);
   });
 
-  // Regra 2 do CLAUDE.md: o que está em regras.js precisa bater com o schema.sql.
+  // Regra igual nos dois lados: o que está em regras.js precisa bater com o schema.sql.
   it('é igual às colunas que o preparar_board do schema.sql cria (nome, posição, WIP e papel)', () => {
     const sql = readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8');
     // Cada linha do insert é assim: (new.id, 'Em andamento',   3, 2,    'inicio'),
@@ -121,7 +121,7 @@ describe('lerLimiteWip', () => {
     }
   });
 
-  // Regra 2 do CLAUDE.md: a mesma regra do check da tabela colunas no schema.sql.
+  // Regra igual nos dois lados: a mesma regra do check da tabela colunas no schema.sql.
   it('bate com o check do banco: limite_wip is null or limite_wip > 0', () => {
     const sql = readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8');
     expect(sql).toMatch(/limite_wip integer check \(limite_wip is null or limite_wip > 0\)/);
@@ -784,7 +784,7 @@ describe('validarSprint', () => {
     expect(validarSprint({ ...certa, cartoes: [] })).toEqual(['Escolha pelo menos um cartão para a Sprint.']);
   });
 
-  // Regra 2 do CLAUDE.md: o banco tem o mesmo check de nome e de datas.
+  // Regra igual nos dois lados: o banco tem o mesmo check de nome e de datas.
   it('o schema.sql tem os mesmos checks na tabela sprints', () => {
     const sql = readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8');
     expect(sql).toContain('nome       text not null check (length(trim(nome)) > 0)');

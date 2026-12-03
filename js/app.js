@@ -1702,7 +1702,7 @@ function graficoCfd(r) {
 // Aqui só escolhemos a semente, lemos o período e desenhamos o resumo e a tabela.
 // Dados de dadosDoFluxo (o que o quadro acabou de buscar): sem busca nova, e nada é gravado no banco.
 
-/** Semente nova para a tela. O Math.random fica aqui, fora da regra (regra 4 do CLAUDE.md). */
+/** Semente nova para a tela. O Math.random fica aqui, fora da regra: a simulação recebe a semente por parâmetro e fica testável. */
 function sortearSemente() {
   $('#semente-previsao').value = String(Math.floor(Math.random() * 1000000));
 }

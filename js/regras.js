@@ -370,7 +370,7 @@ export function movimentoParaDesfazer(movimentos) {
 }
 
 // ---------- História 5: Lead Time, Cycle Time e Throughput ----------
-// Definições (regra 3 do CLAUDE.md). As colunas são achadas pelo PAPEL, nunca pelo nome:
+// Definições. As colunas são achadas pelo PAPEL, nunca pelo nome:
 // - Lead Time  = criação do cartão até a entrada na coluna de papel 'fim' (Concluído)
 // - Cycle Time = PRIMEIRA entrada na coluna de papel 'inicio' (Em andamento) até a entrada no 'fim'
 // - Throughput = cartões concluídos por semana (segunda a domingo, no calendário de São Paulo)
@@ -502,7 +502,7 @@ export function periodoPadrao(agoraIso) {
 }
 
 // ---------- História 6: Burndown da Sprint ----------
-// Definição (regra 3 do CLAUDE.md), a mesma do burndown da Sprint 1 em scripts/metricas.mjs:
+// Definição, a mesma do burndown da Sprint 1 em scripts/metricas.mjs:
 // - Real  = pontos dos cartões da Sprint que NÃO estavam na coluna de papel 'fim' no fim de cada dia
 //           (dia do calendário de São Paulo). Vale o último movimento do cartão até aquele dia, por
 //           isso um cartão que sai de Concluído volta a contar como restante.
@@ -571,7 +571,7 @@ export function burndown({ cartoes, movimentos, colunas, inicio, fim, hoje }) {
 }
 
 // ---------- História 7: diagrama de fluxo cumulativo (CFD) ----------
-// Definição (regra 3 do CLAUDE.md), a mesma do CFD da Sprint 1 em scripts/metricas.mjs:
+// Definição, a mesma do CFD da Sprint 1 em scripts/metricas.mjs:
 // para cada dia do período, quantos cartões havia em cada coluna no FIM do dia (São Paulo).
 // Cada cartão está na coluna do seu último movimento até aquele dia; cartão que ainda não existia
 // não conta. As faixas seguem a ordem das colunas do board (posicao). Coluna arquivada só entra se
@@ -640,7 +640,7 @@ export function cfdParaCsv({ colunas, dias }) {
 }
 
 // ---------- História 8: previsão de entrega (Monte Carlo) ----------
-// Definição (regra 3 do CLAUDE.md):
+// Definição:
 // - Throughput diário = quantos cartões entraram na coluna de papel 'fim' em cada dia (São Paulo),
 //   contando só quem ESTÁ lá agora (a mesma regra da H5: vale a última entrada no fim).
 //   O histórico vai do dia do 1º movimento do board (ou do "De", o que vier depois) até hoje (ou o "Até").
@@ -903,7 +903,7 @@ export function cartoesEmRisco(cartoesQueEnvelhecem) {
  * - em andamento = cartões nas colunas da posição do início (papel 'inicio') até antes do fim
  *   (ex.: "Em andamento" e "Em revisão");
  * - concluídos = cartões na coluna de papel 'fim'.
- * As colunas são achadas pelo papel e pela posição, nunca pelo nome (regra 3 do CLAUDE.md).
+ * As colunas são achadas pelo papel e pela posição, nunca pelo nome, que o time pode mudar.
  * @param {{colunas: {id: string, posicao: number, papel: string|null}[], cartoes: {coluna_id: string}[],
  *          membros: object[]}} dados só deste board
  * @returns {{cartoes: number, emAndamento: number, concluidos: number, membros: number}}
