@@ -30,42 +30,90 @@
     <p id="status" class="status" role="status" aria-live="polite"></p>
 
     <!-- Tela 1: entrar ou criar conta -->
+    <!-- Tela dividida (modelo do canvas "Ritmo — Tela de login"): à esquerda, o que o Ritmo faz, num
+         painel índigo com um board de enfeite ao fundo; à direita, o formulário. Nesta tela o cabeçalho
+         some (o logo já está no painel). -->
     <section id="tela-entrar" class="tela" hidden>
-      <!-- À esquerda, o que o Ritmo faz (no celular, só a primeira frase, em cima do formulário). -->
-      <div class="apresentacao">
-        <p class="chamada">Um board Kanban que mede o fluxo sozinho e diz quando o trabalho fica pronto.</p>
-        <ul class="vantagens">
-          <li>
-            <strong>Limite de WIP de verdade</strong>
-            <span>Cada coluna tem limite. Passar dele pede justificativa, e o Scrum Master vê a lista.</span>
-          </li>
-          <li>
-            <strong>Métricas sem planilha</strong>
-            <span>Lead Time, Cycle Time, Throughput, burndown e CFD saem do histórico de cada movimento.</span>
-          </li>
-          <li>
-            <strong>Previsão com probabilidade</strong>
-            <span>"85% de chance de terminar até 24/11", pelo método de Monte Carlo, e o simulador "E se…?".</span>
-          </li>
-        </ul>
+      <div class="painel-ritmo">
+        <!-- Board de enfeite, inclinado e apagado atrás do texto. Cartões fictícios. aria-hidden: o
+             leitor de tela pula tudo isso. -->
+        <div class="board-enfeite" aria-hidden="true">
+          <div class="coluna-enfeite">
+            <p><span>A fazer</span><span>4/5</span></p>
+            <div><span>Tela de cadastro</span><i style="--cor: #f2a33a"></i><small>3 pts</small></div>
+            <div><span>Filtro por responsável</span><i style="--cor: #4c9be8"></i><small>2 pts</small></div>
+            <div><span>Exportar CFD em PNG</span><i style="--cor: #4c9be8"></i><small>1 pt</small></div>
+            <div><span>Notificar WIP estourado</span><i style="--cor: #e8664c"></i><small>5 pts</small></div>
+          </div>
+          <div class="coluna-enfeite">
+            <p><span>Fazendo</span><span>3/3</span></p>
+            <div><span>Simulador Monte Carlo</span><i style="--cor: #e8664c"></i><small>8 pts</small></div>
+            <div><span>Gráfico de burndown</span><i style="--cor: #2fb38a"></i><small>5 pts</small></div>
+            <div><span>Histórico de movimentos</span><i style="--cor: #f2a33a"></i><small>3 pts</small></div>
+          </div>
+          <div class="coluna-enfeite">
+            <p><span>Revisão</span><span>2/2</span></p>
+            <div><span>Cálculo de Lead Time</span><i style="--cor: #2fb38a"></i><small>3 pts</small></div>
+            <div><span>Justificativa de WIP</span><i style="--cor: #4c9be8"></i><small>2 pts</small></div>
+            <div><span>Login com e-mail</span><i style="--cor: #f2a33a"></i><small>2 pts</small></div>
+          </div>
+          <div class="coluna-enfeite">
+            <p><span>Pronto</span><span>12</span></p>
+            <div><span>Criar board e colunas</span><i style="--cor: #2fb38a"></i><small>5 pts</small></div>
+            <div><span>Throughput semanal</span><i style="--cor: #4c9be8"></i><small>3 pts</small></div>
+            <div><span>Convite para o time</span><i style="--cor: #f2a33a"></i><small>2 pts</small></div>
+          </div>
+        </div>
+
+        <div class="conteudo-painel">
+          <p class="marca-painel">
+            <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V6M19 20v-10" /></svg>
+            Ritmo
+          </p>
+          <p class="chamada">Um board Kanban que mede o fluxo sozinho e diz quando o trabalho fica pronto.</p>
+          <ul class="vantagens">
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1" /><rect x="10" y="4" width="5" height="10" rx="1" /><path d="M17 8h4M17 12h4" /></svg>
+              <strong>Limite de WIP de verdade</strong>
+              <span>Cada coluna tem limite. Passar dele pede justificativa, e o Scrum Master vê a lista.</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></svg>
+              <strong>Métricas sem planilha</strong>
+              <span>Lead Time, Cycle Time, Throughput, burndown e CFD saem do histórico de cada movimento.</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+              <strong>Previsão com probabilidade</strong>
+              <span>"85% de chance de terminar até 24/11", pelo método de Monte Carlo, e o simulador "E se…?".</span>
+            </li>
+          </ul>
+        </div>
       </div>
-      <div class="cartao-entrar">
-        <!-- tabindex="-1": o título pode receber o foco pelo código ao trocar de tela (mostrarTela,
-             app.js), sem entrar na ordem do Tab. Assim o leitor de tela anuncia a tela nova. -->
-        <h2 id="titulo-entrar" tabindex="-1">Entrar</h2>
-        <form id="form-entrar" class="formulario" novalidate>
-          <label id="campo-nome" hidden>Seu nome
-            <input id="nome" type="text" autocomplete="name">
-          </label>
-          <label>E-mail
-            <input id="email" type="email" autocomplete="email" spellcheck="false" required>
-          </label>
-          <label>Senha
-            <input id="senha" type="password" autocomplete="current-password" required>
-          </label>
-          <button id="botao-entrar" type="submit">Entrar</button>
-        </form>
-        <button id="trocar-modo" type="button" class="link">Criar uma conta</button>
+
+      <div class="lado-formulario">
+        <div class="caixa-entrar">
+          <!-- tabindex="-1": o título pode receber o foco pelo código ao trocar de tela (mostrarTela,
+               app.js), sem entrar na ordem do Tab. Assim o leitor de tela anuncia a tela nova. -->
+          <h2 id="titulo-entrar" tabindex="-1">Entrar</h2>
+          <p id="subtitulo-entrar" class="subtitulo-entrar">Acesse seus boards e acompanhe o fluxo do time.</p>
+          <!-- Nesta tela, os erros aparecem aqui, perto dos campos (mostrarMensagem, app.js). -->
+          <p id="erro-entrar" class="erro-painel" role="status" aria-live="polite"></p>
+          <form id="form-entrar" class="formulario" novalidate>
+            <label id="campo-nome" hidden>Seu nome
+              <input id="nome" type="text" autocomplete="name">
+            </label>
+            <label>E-mail
+              <input id="email" type="email" autocomplete="email" spellcheck="false" placeholder="voce@empresa.com" required>
+            </label>
+            <label>Senha
+              <input id="senha" type="password" autocomplete="current-password" placeholder="••••••••" required>
+            </label>
+            <button id="botao-entrar" type="submit">Entrar</button>
+          </form>
+          <p class="trocar-modo"><span id="pergunta-modo">Ainda não tem conta?</span>
+            <button id="trocar-modo" type="button" class="link">Criar uma conta</button></p>
+        </div>
       </div>
     </section>
 

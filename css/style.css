@@ -138,34 +138,75 @@ input, select, textarea {
 .caixa label { flex: 1 1 200px; }
 
 /* ---------- Tela 1: entrar ----------
-   No computador, duas colunas: o que o Ritmo faz (à esquerda) e o formulário (à direita).
-   No celular (fim do arquivo), uma coluna só, com a frase de chamada em cima do formulário. */
-#tela-entrar {
-  padding-top: 2.5rem;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
-  gap: 2rem 3.5rem; align-items: start; max-width: 960px; margin: 0 auto;
+   Tela dividida (modelo do canvas "Ritmo — Tela de login"): painel índigo à esquerda, com um board
+   de enfeite ao fundo, e o formulário à direita. Quando não cabem lado a lado, o painel vai para cima.
+   Nesta tela o cabeçalho some (o logo está no painel) e o main fica sem margem. */
+body[data-tela="tela-entrar"] .cabecalho { display: none; }
+body[data-tela="tela-entrar"] main { padding: 0; }
+#tela-entrar { min-height: 100vh; display: flex; flex-wrap: wrap; background: var(--branco); }
+
+.painel-ritmo {
+  flex: 1 1 420px; min-width: 0; min-height: 640px; /* 420 + 380 = 800: empilha junto com a regra do celular */
+  position: relative; overflow: hidden; display: flex;
+  background: var(--marca); color: var(--branco);
 }
-.apresentacao { padding-top: .5rem; }
+/* Board de enfeite: 4 colunas, inclinado e apagado. Os cartões são fictícios. */
+.board-enfeite {
+  position: absolute; top: -40px; left: -60px; right: -120px; bottom: -40px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; align-items: start;
+  padding: 48px; transform: rotate(-7deg) scale(1.12); opacity: .55;
+}
+.coluna-enfeite { display: grid; gap: 12px; background: rgba(255, 255, 255, .08); border-radius: 14px; padding: 14px; }
+.coluna-enfeite p { margin: 0; display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+.coluna-enfeite div {
+  background: #fff; color: #1b1830; border-radius: 10px; padding: 12px;
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px;
+}
+.coluna-enfeite div span { grid-column: 1 / -1; font-size: 13px; font-weight: 500; line-height: 1.35; }
+.coluna-enfeite i { height: 6px; width: 44px; border-radius: 3px; background: var(--cor); } /* --cor vem do HTML */
+.coluna-enfeite small { font-size: 11px; color: #5b5770; }
+/* Véu índigo escuro por cima do board, para o texto branco ficar legível. */
+.painel-ritmo::after { content: ""; position: absolute; inset: 0; background: rgba(28, 21, 74, .78); }
+
+/* O texto fica acima do véu (z-index). As margens "auto" deixam o logo no topo e o resto no meio. */
+.conteudo-painel {
+  position: relative; z-index: 1; flex: 1;
+  display: flex; flex-direction: column; gap: 32px;
+  padding: 48px clamp(28px, 6vw, 88px) 72px;
+}
+.marca-painel { margin: 0 0 auto; display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 700; }
+.marca-painel svg { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; }
 .chamada {
-  margin: 0 0 1.75rem; font-size: 1.75rem; line-height: 1.25; font-weight: 700;
-  letter-spacing: -0.02em; color: var(--tinta); max-width: 22ch;
+  margin: 0; max-width: 520px;
+  font-size: clamp(32px, 3.4vw, 46px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em;
 }
-.vantagens { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem; }
-/* A barra colorida à esquerda repete as cores das colunas do board (as mesmas do CFD). */
-.vantagens li { display: grid; gap: .2rem; padding-left: 1rem; border-left: 4px solid #2a78d6; max-width: 46ch; }
-.vantagens li:nth-child(2) { border-left-color: #1baf7a; }
-.vantagens li:nth-child(3) { border-left-color: var(--marca); }
-.vantagens strong { font-size: 1rem; }
-.vantagens span { color: var(--apagado); font-size: .9rem; }
-.cartao-entrar {
-  width: 100%; margin: 0 auto;
-  background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio-grande);
-  padding: 1.75rem 1.75rem 1.25rem; box-shadow: var(--sombra-painel);
+.vantagens { list-style: none; margin: 0 0 auto; padding: 0; display: grid; gap: 20px; max-width: 520px; }
+/* Cada vantagem: ícone num quadrado à esquerda, título e texto à direita. */
+.vantagens li { display: grid; grid-template-columns: 36px 1fr; column-gap: 14px; row-gap: 4px; }
+.vantagens svg {
+  grid-row: span 2; width: 36px; height: 36px; padding: 9px; border-radius: 10px;
+  background: rgba(255, 255, 255, .14);
+  fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
 }
-.cartao-entrar h2 { margin: 0 0 1rem; font-size: 1.375rem; }
-.cartao-entrar .formulario { max-width: none; }
-.cartao-entrar button[type="submit"] { min-height: 40px; }
-#trocar-modo { margin-top: .75rem; }
+.vantagens strong { font-size: 16px; font-weight: 600; }
+.vantagens span { font-size: 14px; line-height: 1.5; color: #d9d5f2; }
+
+/* Lado do formulário. */
+.lado-formulario {
+  flex: 1 1 380px; min-width: 0;
+  display: flex; align-items: center; justify-content: center; padding: 48px 24px;
+}
+.caixa-entrar { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 22px; }
+.caixa-entrar h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+.subtitulo-entrar { margin: -16px 0 0; font-size: 15px; color: var(--apagado); } /* 6px abaixo do título */
+/* Sem erro, a linha do erro não ocupa espaço (continua na página para o aria-live). */
+.caixa-entrar .erro-painel:empty { margin-top: -22px; }
+.caixa-entrar .formulario { max-width: none; gap: 22px; }
+.caixa-entrar .formulario label { gap: 8px; font-size: 14px; }
+.caixa-entrar input { min-height: 46px; border-radius: 10px; padding: 0 14px; font-size: 15px; }
+.caixa-entrar button[type="submit"] { min-height: 48px; border-radius: 10px; font-size: 15px; }
+.trocar-modo { margin: 0; font-size: 14px; color: var(--apagado); text-align: center; }
+.trocar-modo .link { font-weight: 600; }
 
 /* ---------- Tela 2: meus boards ---------- */
 #tela-boards h2 { margin: .25rem 0 .2rem; font-size: 1.375rem; }
@@ -539,11 +580,13 @@ details .tabela-rolavel th { position: sticky; top: 0; z-index: 1; }
     border-radius: 16px 16px 0 0; padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px rgba(29, 27, 46, .2);
   }
   .dois-campos { grid-template-columns: minmax(0, 1fr); }
-  /* Entrar: uma coluna; a frase de chamada fica em cima e as três vantagens saem (a tela é pequena). */
-  #tela-entrar { grid-template-columns: minmax(0, 1fr); padding-top: 1rem; gap: 1rem; }
-  .apresentacao { padding-top: 0; }
-  .chamada { font-size: 1.2rem; margin: 0; max-width: none; }
+  /* Entrar no celular: o painel fica baixo, só com o logo e a frase (as vantagens saem), e o
+     formulário vem logo abaixo, sem ficar centralizado (o teclado não cobre os campos). */
+  .painel-ritmo { min-height: 0; }
+  .conteudo-painel { padding: 24px 20px 28px; gap: 16px; }
+  .chamada { font-size: 24px; }
   .vantagens { display: none; }
+  .lado-formulario { align-items: flex-start; padding: 28px 20px 40px; }
 }
 
 /* Tela de toque: botões pequenos com pelo menos 44px, para o dedo acertar. */
