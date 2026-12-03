@@ -895,3 +895,32 @@ export function cartoesEmRisco(cartoesQueEnvelhecem) {
     .filter((c) => c.situacao === 'risco' || c.situacao === 'atencao')
     .sort((x, y) => peso[y.situacao] - peso[x.situacao] || y.idade - x.idade);
 }
+
+// ---------- Meus boards: resumo de cada board ----------
+
+/**
+ * Resumo de um board para a tela "Meus boards", pela coluna onde cada cartão está AGORA.
+ * - em andamento = cartões nas colunas da posição do início (papel 'inicio') até antes do fim
+ *   (ex.: "Em andamento" e "Em revisão");
+ * - concluídos = cartões na coluna de papel 'fim'.
+ * As colunas são achadas pelo papel e pela posição, nunca pelo nome (regra 3 do CLAUDE.md).
+ * @param {{colunas: {id: string, posicao: number, papel: string|null}[], cartoes: {coluna_id: string}[],
+ *          membros: object[]}} dados só deste board
+ * @returns {{cartoes: number, emAndamento: number, concluidos: number, membros: number}}
+ */
+export function resumoDoBoard({ colunas, cartoes, membros }) {
+  const inicio = colunas.find((c) => c.papel === 'inicio');
+  const fim = colunas.find((c) => c.papel === 'fim');
+  const posicaoDa = (id) => colunas.find((c) => c.id === id)?.posicao;
+  // Entre o início (inclusive) e o fim (exclusive): coluna criada depois do fim não conta.
+  const emAndamento = !inicio || !fim ? 0 : cartoes.filter((cartao) => {
+    const posicao = posicaoDa(cartao.coluna_id);
+    return posicao >= inicio.posicao && posicao < fim.posicao;
+  }).length;
+  return {
+    cartoes: cartoes.length,
+    emAndamento,
+    concluidos: cartoes.filter((cartao) => cartao.coluna_id === fim?.id).length,
+    membros: membros.length,
+  };
+}

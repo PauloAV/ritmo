@@ -31,6 +31,24 @@
 
     <!-- Tela 1: entrar ou criar conta -->
     <section id="tela-entrar" class="tela" hidden>
+      <!-- À esquerda, o que o Ritmo faz (no celular, só a primeira frase, em cima do formulário). -->
+      <div class="apresentacao">
+        <p class="chamada">Um board Kanban que mede o fluxo sozinho e diz quando o trabalho fica pronto.</p>
+        <ul class="vantagens">
+          <li>
+            <strong>Limite de WIP de verdade</strong>
+            <span>Cada coluna tem limite. Passar dele pede justificativa, e o Scrum Master vê a lista.</span>
+          </li>
+          <li>
+            <strong>Métricas sem planilha</strong>
+            <span>Lead Time, Cycle Time, Throughput, burndown e CFD saem do histórico de cada movimento.</span>
+          </li>
+          <li>
+            <strong>Previsão com probabilidade</strong>
+            <span>"85% de chance de terminar até 24/11", pelo método de Monte Carlo, e o simulador "E se…?".</span>
+          </li>
+        </ul>
+      </div>
       <div class="cartao-entrar">
         <!-- tabindex="-1": o título pode receber o foco pelo código ao trocar de tela (mostrarTela,
              app.js), sem entrar na ordem do Tab. Assim o leitor de tela anuncia a tela nova. -->
@@ -54,9 +72,13 @@
     <!-- Tela 2: meus boards -->
     <section id="tela-boards" class="tela" hidden>
       <h2 tabindex="-1">Meus boards</h2>
+      <p class="subtitulo">Os boards que você criou e os que você entrou por convite.</p>
+      <!-- Cada board mostra um resumo: cartões, membros, em andamento e concluídos (resumoDoBoard, regras.js). -->
       <ul id="lista-boards" class="lista-boards"></ul>
       <div class="formularios-boards">
         <form id="form-board" class="formulario em-linha caixa" novalidate>
+          <h3 class="titulo-caixa">Criar um board</h3>
+          <p class="ajuda-caixa">Ele já começa com as 5 colunas do fluxo e o limite de WIP 2 em Em andamento e Em revisão.</p>
           <label>Nome do novo board
             <input id="nome-board-novo" type="text" autocomplete="off">
           </label>
@@ -64,6 +86,8 @@
         </form>
         <!-- História 2: entrar no board de um colega pelo código de convite -->
         <form id="form-convite" class="formulario em-linha caixa" novalidate>
+          <h3 class="titulo-caixa">Entrar com código</h3>
+          <p class="ajuda-caixa">Peça o código de 6 letras e números a quem já está no board (botão "Convidar").</p>
           <label>Código de convite
             <!-- Sem maxlength: quem cola o código com espaço junto (" ab12cd ") perderia o fim.
                  O tamanho é conferido por validarCodigoConvite (regras.js). -->
@@ -156,13 +180,14 @@
             <p id="resumo-burndown" class="resumo" aria-live="polite"></p>
             <p id="aviso-sem-pontos" class="aviso" role="status"></p>
             <div id="grafico-burndown"></div>
-            <details>
+            <details id="detalhes-tabela-burndown">
               <summary>Ver a tabela dia a dia</summary>
               <div class="tabela-rolavel">
                 <table id="tabela-burndown" aria-label="Pontos restantes por dia: ideal e real"></table>
               </div>
             </details>
-            <details>
+            <!-- Sem nenhuma Sprint, este formulário já aparece aberto (desenharBurndown, app.js). -->
+            <details id="detalhes-nova-sprint">
               <summary>+ Nova Sprint</summary>
               <form id="form-sprint" class="formulario form-sprint" novalidate>
                 <div class="formulario em-linha">
@@ -246,6 +271,15 @@
             </details>
           </section>
 
+          <!-- História 4: passagens do limite de WIP, para o Scrum Master -->
+          <section class="painel passagens" aria-labelledby="titulo-passagens">
+            <div class="topo-painel">
+              <h3 id="titulo-passagens">Passagens do limite de WIP</h3>
+            </div>
+            <p class="resumo-apagado">Para o Scrum Master levar à Retrospectiva.</p>
+            <ul id="lista-passagens" class="lista-passagens"></ul>
+          </section>
+
           <!-- História 9: simulador de cenários "E se…?" (contas em restantesDoCenario e chanceAteData, regras.js).
                Nada daqui é gravado no banco: tirar e acrescentar cartões existe só na simulação. -->
           <section class="painel e-se painel-largo" aria-labelledby="titulo-e-se">
@@ -277,15 +311,6 @@
                 esse dia, arredondada para baixo. Nada é gravado: o board e o histórico continuam iguais.
               </p>
             </details>
-          </section>
-
-          <!-- História 4: passagens do limite de WIP, para o Scrum Master -->
-          <section class="painel passagens" aria-labelledby="titulo-passagens">
-            <div class="topo-painel">
-              <h3 id="titulo-passagens">Passagens do limite de WIP</h3>
-            </div>
-            <p class="resumo-apagado">Para o Scrum Master levar à Retrospectiva.</p>
-            <ul id="lista-passagens" class="lista-passagens"></ul>
           </section>
 
           <!-- História 5: Lead Time, Cycle Time e Throughput (contas em metricasDoFluxo, regras.js) -->
