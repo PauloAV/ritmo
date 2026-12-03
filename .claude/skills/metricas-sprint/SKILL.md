@@ -20,7 +20,7 @@ Nunca invente número. Toda conta precisa poder ser refeita pelo time.
    quando a branch `historia-N-...` é enviada (só se o cartão estava em "Sprint Backlog").
    Se faltar alguma data, pergunte; não estime. Atenção: a data é a do **push** da branch; se alguém
    começou antes e enviou a branch depois, pergunte ao time a data real e use a do time.
-4. Datas da Sprint: veja o CLAUDE.md.
+4. Datas das Sprints (uma semana cada): Sprint 1 de 10/11 a 17/11, Sprint 2 de 17/11 a 24/11 e Sprint 3 de 24/11 a 01/12.
 
 ## Definições (escreva-as junto com os valores no relatório)
 - **Lead Time** = fechamento da issue − criação da issue (dias), média das histórias concluídas.
