@@ -31,25 +31,11 @@
 
     <!-- Tela 1: entrar ou criar conta -->
     <section id="tela-entrar" class="tela" hidden>
-      <!-- À esquerda, o que o Ritmo faz (no celular, só a primeira frase, em cima do formulário). -->
-      <div class="apresentacao">
-        <p class="chamada">Um board Kanban que mede o fluxo sozinho e diz quando o trabalho fica pronto.</p>
-        <ul class="vantagens">
-          <li>
-            <strong>Limite de WIP de verdade</strong>
-            <span>Cada coluna tem limite. Passar dele pede justificativa, e o Scrum Master vê a lista.</span>
-          </li>
-          <li>
-            <strong>Métricas sem planilha</strong>
-            <span>Lead Time, Cycle Time, Throughput, burndown e CFD saem do histórico de cada movimento.</span>
-          </li>
-          <li>
-            <strong>Previsão com probabilidade</strong>
-            <span>"85% de chance de terminar até 24/11", pelo método de Monte Carlo, e o simulador "E se…?".</span>
-          </li>
-        </ul>
-      </div>
+      <!-- Só o formulário, num cartão centralizado. O logo e a faixa colorida no topo são decorativos. -->
       <div class="cartao-entrar">
+        <svg class="logo-entrar" width="40" height="40" viewBox="0 0 18 18" aria-hidden="true">
+          <rect x="0" y="10" width="4" height="8" /><rect x="7" y="0" width="4" height="18" /><rect x="14" y="5" width="4" height="13" />
+        </svg>
         <!-- tabindex="-1": o título pode receber o foco pelo código ao trocar de tela (mostrarTela,
              app.js), sem entrar na ordem do Tab. Assim o leitor de tela anuncia a tela nova. -->
         <h2 id="titulo-entrar" tabindex="-1">Entrar</h2>
