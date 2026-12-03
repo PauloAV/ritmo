@@ -924,3 +924,18 @@ export function resumoDoBoard({ colunas, cartoes, membros }) {
     membros: membros.length,
   };
 }
+
+// ---------- Tema escuro ----------
+// A escolha fica guardada no navegador (localStorage), com esta chave.
+export const CHAVE_TEMA = 'ritmo-tema';
+
+/**
+ * Tema com que a página abre: 'escuro' ou 'claro'.
+ * Vale o que a pessoa escolheu no botão da última vez. Sem escolha (ou com um valor estranho
+ * guardado), segue o sistema: quem já usa o celular ou o computador no modo escuro abre no escuro.
+ * O script do <head> do index.html repete esta regra (o teste confere que os dois batem).
+ */
+export function temaInicial(salvo, sistemaEscuro) {
+  if (salvo === 'escuro' || salvo === 'claro') return salvo;
+  return sistemaEscuro ? 'escuro' : 'claro';
+}

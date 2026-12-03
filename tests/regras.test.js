@@ -16,6 +16,7 @@ import {
   cartoesRestantes, restantesDoCenario, chanceAteData,
   percentil, situacaoDaIdade, envelhecimento, cartoesEmRisco,
   resumoDoBoard,
+  CHAVE_TEMA, temaInicial,
 } from '../js/regras.js';
 
 // Dados fictícios: nada de nome, e-mail ou dado real nos testes.
@@ -1352,5 +1353,40 @@ describe('resumoDoBoard', () => {
   it('board novo: tudo zero, menos os membros', () => {
     expect(resumoDoBoard({ colunas, cartoes: [], membros: [{ usuario_id: 'u1' }] }))
       .toEqual({ cartoes: 0, emAndamento: 0, concluidos: 0, membros: 1 });
+  });
+});
+
+describe('temaInicial (tema escuro)', () => {
+  it('usa o tema que a pessoa escolheu antes, mesmo que o sistema diga outro', () => {
+    expect(temaInicial('escuro', false)).toBe('escuro');
+    expect(temaInicial('claro', true)).toBe('claro');
+  });
+
+  it('sem escolha salva, segue o tema do sistema (celular ou computador no modo escuro)', () => {
+    expect(temaInicial(null, true)).toBe('escuro');
+    expect(temaInicial(null, false)).toBe('claro');
+  });
+
+  it('ignora um valor salvo estranho e segue o sistema', () => {
+    expect(temaInicial('roxo', true)).toBe('escuro');
+    expect(temaInicial('', false)).toBe('claro');
+  });
+
+  // O index.html escolhe o tema antes de a página aparecer (sem piscar o branco), num script
+  // pequeno que repete esta regra. Este teste confere que os dois usam a mesma chave e a mesma pergunta.
+  it('é a mesma regra do script do <head> do index.html', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    expect(html).toContain(`localStorage.getItem('${CHAVE_TEMA}')`);
+    expect(html).toContain("matchMedia('(prefers-color-scheme: dark)')");
+  });
+
+  // Se alguém criar uma cor nova no :root e esquecer o tema escuro, ela ficaria clara no escuro.
+  it('o tema escuro do style.css define todas as cores do tema claro', () => {
+    const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+    const bloco = (seletor) => css.slice(css.indexOf(`${seletor} {`), css.indexOf('}', css.indexOf(`${seletor} {`)));
+    const cores = (texto) => [...texto.matchAll(/(--[a-z-]+):\s*#/g)].map((m) => m[1]).sort();
+    const claro = cores(bloco(':root'));
+    expect(claro.length).toBeGreaterThan(10);
+    expect(cores(bloco(':root[data-tema="escuro"]'))).toEqual(claro);
   });
 });
