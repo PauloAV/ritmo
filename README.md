@@ -18,7 +18,8 @@ Projeto M2 de Métodos Ágeis, Engenharia de Software (UMC), 4ºC Noturno, Prof.
 
 - HTML, CSS e JavaScript puro (módulos ES, sem framework)
 - [Supabase](https://supabase.com): banco PostgreSQL, login e regras de acesso (RLS)
-- GitHub Actions: publica no GitHub Pages quando a `main` muda
+- [Vitest](https://vitest.dev): testes automatizados
+- GitHub Actions: roda os testes em todo push/PR e publica no GitHub Pages quando a `main` muda
 
 ## Estrutura
 
@@ -27,12 +28,13 @@ index.html                  página principal
 css/style.css               estilos
 js/app.js                   ponto de entrada da página
 js/supabase.js              cliente do Supabase
-js/regras.js                regras de negócio (funções puras)
+js/regras.js                regras de negócio (funções puras, testadas)
 js/config.example.js        modelo de configuração (o js/config.js real não vai para o Git)
+tests/                      testes do Vitest
 scripts/build.mjs           monta a pasta dist/ e gera o config.js a partir dos Secrets
 supabase/schema.sql         tabelas, funções e regras de acesso do banco
 supabase/migracoes/         mudanças do banco, para quem já tinha rodado o schema.sql
-.github/workflows/ci-cd.yml deploy no GitHub Pages
+.github/workflows/ci-cd.yml Integração Contínua e deploy
 ```
 
 ## Configuração (uma vez só)
@@ -47,11 +49,13 @@ supabase/migracoes/         mudanças do banco, para quem já tinha rodado o sch
 ## Rodar no computador
 
 ```bash
+npm install
 cp js/config.example.js js/config.js   # e coloque a URL e a chave do Supabase
+npm test                               # roda os testes
 npm run dev                            # abre em http://localhost:8080
 ```
 
 ## Regras
 
-- Nada de senha, chave ou dado pessoal real no código ou nos commits.
+- Nada de senha, chave ou dado pessoal real no código ou nos commits. Nos testes, só dados fictícios.
 - O histórico de movimentos nunca é editado nem apagado: as métricas dependem dele.

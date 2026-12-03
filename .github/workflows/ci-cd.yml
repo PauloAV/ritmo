@@ -1,15 +1,31 @@
-# Deploy: quando a main muda, publica no GitHub Pages.
-name: Deploy
+# Integração Contínua: roda os testes em todo push e em todo pull request.
+# Entrega/Deploy: quando os testes passam na main, publica no GitHub Pages.
+name: CI/CD
 
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
 
 permissions:
   contents: read
 
 jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
   deploy:
+    needs: testes
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
