@@ -81,7 +81,9 @@ function mostrarTela(id) {
 function mostrarMensagem(texto) {
   for (const lugar of document.querySelectorAll('.erro-painel, #status')) lugar.textContent = '';
   const painelAberto = [...document.querySelectorAll('.painel-lateral[open]')].at(-1);
-  const lugar = painelAberto?.querySelector('.erro-painel') ?? $('#status');
+  // Na tela Entrar, o erro fica dentro do formulário (#erro-entrar): o topo da página é o painel índigo.
+  const lugarDaTela = $('#tela-entrar').hidden ? $('#status') : $('#erro-entrar');
+  const lugar = painelAberto?.querySelector('.erro-painel') ?? lugarDaTela;
   lugar.textContent = texto;
 }
 
@@ -246,7 +248,11 @@ function atualizarModo() {
   $('#titulo-entrar').textContent = modoCadastro ? 'Criar conta' : 'Entrar';
   $('#campo-nome').hidden = !modoCadastro;
   $('#botao-entrar').textContent = modoCadastro ? 'Criar conta' : 'Entrar';
-  $('#trocar-modo').textContent = modoCadastro ? 'Já tenho conta' : 'Criar uma conta';
+  $('#subtitulo-entrar').textContent = modoCadastro
+    ? 'Crie sua conta para começar a usar o Ritmo.'
+    : 'Acesse seus boards e acompanhe o fluxo do time.';
+  $('#pergunta-modo').textContent = modoCadastro ? 'Já tem conta?' : 'Ainda não tem conta?';
+  $('#trocar-modo').textContent = modoCadastro ? 'Entrar' : 'Criar uma conta';
   $('#senha').autocomplete = modoCadastro ? 'new-password' : 'current-password';
   mostrarMensagem('');
 }
