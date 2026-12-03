@@ -34,7 +34,12 @@ tests/                      testes do Vitest
 scripts/build.mjs           monta a pasta dist/ e gera o config.js a partir dos Secrets
 supabase/schema.sql         tabelas, funções e regras de acesso do banco
 supabase/migracoes/         mudanças do banco, para quem já tinha rodado o schema.sql
+docs/registro-ia.md         Registro de Uso da IA (Parte 8 do relatório)
+docs/metricas/              gráficos e dados das métricas do nosso próprio projeto
+scripts/metricas.mjs        calcula as métricas das Sprints a partir dos dados do board
+.claude/skills/metricas-sprint/  skill do Claude Code para calcular as métricas da Sprint
 .github/workflows/ci-cd.yml Integração Contínua e deploy
+.github/workflows/board.yml move o cartão para "Em andamento" e grava o "Início" no board
 ```
 
 ## Configuração (uma vez só)
@@ -43,6 +48,8 @@ supabase/migracoes/         mudanças do banco, para quem já tinha rodado o sch
 2. Em *Authentication > Sign In / Providers > Email*, desative **Confirm email**, para dar para criar conta sem confirmar o e-mail.
 3. **GitHub > Settings > Secrets and variables > Actions**: crie os secrets `SUPABASE_URL` e `SUPABASE_ANON_KEY` (valores em *Supabase > Project Settings > API*).
 4. **GitHub > Settings > Pages**: em *Source*, escolha **GitHub Actions**.
+5. **Automação do board**: crie um token em *GitHub > Settings (do usuário) > Developer settings > Personal access tokens > Tokens (classic)* com os escopos `project`, `read:org` e `repo` e uma data de validade, e salve como secret `PROJECT_TOKEN` no repositório. Quando o token vencer, a Action passa a falhar: gere outro e troque o secret.
+6. **Workflows do board** (*board > ⋯ > Workflows*): ligue *Pull request linked to issue* → Status **Em revisão** e confira *Item closed* → Status **Concluído**. O board precisa ter o campo de data **Início**.
 
 > A chave `anon` do Supabase é pública por natureza (ela vai para o navegador). Quem protege os dados são as regras de RLS e as permissões do `schema.sql`. Mesmo assim, ela fica fora do repositório e entra só no deploy, pelos Secrets. Nunca use a chave `service_role` no front.
 
